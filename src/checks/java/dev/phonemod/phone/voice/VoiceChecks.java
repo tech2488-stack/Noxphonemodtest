@@ -97,6 +97,7 @@ public class VoiceChecks {
       dev.phonemod.phone.call.GroupRosterChecks.run();
       dev.phonemod.phone.call.OpusPacketBufferChecks.run();
       dev.phonemod.phone.apps.CalculatorChecks.run();
+      dev.phonemod.phone.apps.RainbetChecks.run();
       dev.phonemod.phone.apps.AppStoreChecks.run();
       dev.phonemod.phone.apps.GramBookmarkChecks.run();
       dev.phonemod.phone.apps.GramSearchChecks.run();

@@ -8,12 +8,14 @@ import dev.phonemod.phone.apps.CalculatorApp;
 import dev.phonemod.phone.apps.CameraApp;
 import dev.phonemod.phone.apps.ClockApp;
 import dev.phonemod.phone.apps.ContactsApp;
+import dev.phonemod.phone.apps.EmeraldApp;
 import dev.phonemod.phone.apps.GramApp;
 import dev.phonemod.phone.apps.MessagesApp;
 import dev.phonemod.phone.apps.MusicApp;
 import dev.phonemod.phone.apps.NotesApp;
 import dev.phonemod.phone.apps.PhoneApp;
 import dev.phonemod.phone.apps.PhotosApp;
+import dev.phonemod.phone.apps.RainbetApp;
 import dev.phonemod.phone.apps.SettingsApp;
 import dev.phonemod.phone.apps.StatsApp;
 import dev.phonemod.phone.apps.TasksApp;
@@ -97,6 +99,8 @@ public final class PhoneMod implements ClientModInitializer {
          p.register(new dev.phonemod.phone.apps.DiscordApp(), true);
          p.register(new StatsApp(), true);
          p.register(new WaypointsApp(), true);
+         p.register(new EmeraldApp(), true);
+         p.register(new RainbetApp(), true);
          RelayClient.get().setListener(f -> {
             PhoneSeen.handle(f);
             Nearby.handle(f);
