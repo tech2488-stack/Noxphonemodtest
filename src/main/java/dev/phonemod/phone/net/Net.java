@@ -8,6 +8,7 @@ import dev.phonemod.phone.Sounds;
 import dev.phonemod.phone.apps.MessagesApp;
 import dev.phonemod.phone.call.CallManager;
 import dev.phonemod.phone.data.PhoneData;
+import dev.phonemod.phone.data.EmeraldWallet;
 import dev.phonemod.phone.media.Avatars;
 import dev.phonemod.phone.media.Images;
 import dev.phonemod.phone.media.MediaLimits;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 
 public final class Net {
+   private static final String EMERALD_MARKER = "\u2063phone-emerald-payment-v1:";
    public static String relayVersion;
    public static boolean welcomed;
    public static String addResult;
@@ -264,6 +266,13 @@ public final class Net {
             if (message.state == 1) return false;
             message.state = ok ? 1 : 2;
             message.error = ok ? null : error;
+            if (!ok && message.emeraldTransferId != null) {
+               if (EmeraldWallet.refundTransfer(message.emeraldTransferId, message.emeraldTransferAmount, thread.name)) {
+                  Phone.get().notify("Emerald payment", "Not delivered. Your Emeralds were returned.", null, "emerald",
+                     () -> Phone.get().open("emerald"));
+                  Sounds.play(Sounds.RECEIVE, 0.95F, 0.65F);
+               }
+            }
             return true;
          }
       }
@@ -388,7 +397,20 @@ public final class Net {
 
          m.id = f.str("id");
          m.mine = false;
-         m.text = f.str("text");
+         String incomingText = f.str("text");
+         EmeraldPayment payment = group == null ? parseEmeraldPayment(incomingText) : null;
+         if (incomingText != null && incomingText.startsWith(EMERALD_MARKER)) {
+            if (payment == null || !d0.contacts.containsKey(from) || from.equalsIgnoreCase(me())) {
+               m.text = "Invalid Emerald payment";
+            } else if (EmeraldWallet.receiveTransfer(payment.id, payment.amount, name)) {
+               m.text = "Received " + payment.amount + " Emeralds";
+               Sounds.play(Sounds.COIN, 1.15F, 0.75F);
+            } else {
+               m.text = "Emerald payment already received";
+            }
+         } else {
+            m.text = incomingText;
+         }
          m.ts = f.json().get("ts").getAsLong();
          if (f.data().length > 0 && f.json().has("voice")) {
             String file = UUID.randomUUID() + ".ulaw";
@@ -518,6 +540,27 @@ public final class Net {
       transmit(to, m, null);
    }
 
+   public static boolean sendEmeraldPayment(String to, long amount) {
+      PhoneData.Person recipient = PhoneData.get().contacts.get(to);
+      if (!RelayClient.get().connected() || recipient == null || !recipient.online || to.equalsIgnoreCase(me())
+         || amount <= 0 || amount > EmeraldWallet.MAX_TRANSFER) return false;
+
+      String transferId = UUID.randomUUID().toString();
+      if (!EmeraldWallet.change(-amount, "Sent " + amount + " Emeralds to " + recipient.name)) return false;
+      PhoneData.Message message = newMine(to);
+      message.text = "You sent " + amount + " Emeralds";
+      message.emeraldTransferId = transferId;
+      message.emeraldTransferAmount = amount;
+      if (!transmit(to, message, null)) {
+         EmeraldWallet.refundTransfer(transferId, amount, recipient.name);
+         message.error = "Not delivered: no connection";
+         PhoneData.get().save();
+         return false;
+      }
+      Sounds.play(Sounds.SEND, 1.05F, 0.8F);
+      return true;
+   }
+
    public static void sendPhoto(String to, Path photo) {
       long session = RelayClient.get().sessionId();
       PhoneData owner = PhoneData.get();
@@ -609,14 +652,16 @@ public final class Net {
       Sounds.play(Sounds.SEND);
    }
 
-   private static void transmit(String to, PhoneData.Message m, byte[] image) {
-      transmit(to, m, image, RelayClient.get().sessionId());
+   private static boolean transmit(String to, PhoneData.Message m, byte[] image) {
+      return transmit(to, m, image, RelayClient.get().sessionId());
    }
 
-   private static void transmit(String to, PhoneData.Message m, byte[] image, long session) {
+   private static boolean transmit(String to, PhoneData.Message m, byte[] image, long session) {
       JsonObject o = RelayClient.msg("msg");
       o.addProperty("id", m.id);
-      o.addProperty("text", m.text == null ? "" : m.text);
+      String text = m.emeraldTransferId == null ? m.text == null ? "" : m.text
+         : EMERALD_MARKER + m.emeraldTransferId + ":" + m.emeraldTransferAmount;
+      o.addProperty("text", text);
       if (m.voice != null) {
          o.addProperty("voice", m.voiceMs);
       }
@@ -630,13 +675,29 @@ public final class Net {
          o.addProperty("vms", m.videoMs);
       }
 
-      if (!sendTo(to, o, image, session)) {
+      boolean sent = sendTo(to, o, image, session);
+      if (!sent) {
          m.state = 2;
          m.error = "Not delivered: no connection";
       }
 
       PhoneData.get().save();
+      return sent;
    }
+
+   static EmeraldPayment parseEmeraldPayment(String text) {
+      if (text == null || !text.startsWith(EMERALD_MARKER)) return null;
+      String[] parts = text.substring(EMERALD_MARKER.length()).split(":", -1);
+      if (parts.length != 2 || !MessageGuard.uuid(parts[0])) return null;
+      try {
+         long amount = Long.parseLong(parts[1]);
+         return amount > 0 && amount <= EmeraldWallet.MAX_TRANSFER ? new EmeraldPayment(parts[0], amount) : null;
+      } catch (NumberFormatException invalid) {
+         return null;
+      }
+   }
+
+   record EmeraldPayment(String id, long amount) {}
 
    public static String me() {
       UUID u = Minecraft.getInstance().getUser().getProfileId();

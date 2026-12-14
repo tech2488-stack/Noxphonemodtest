@@ -28,6 +28,7 @@ Original NoxPhone metadata declares MIT. Preserve the original author's copyrigh
 
 ## Highlights
 - Phone and tablet, Camera and Photos, local Music, Maps and waypoints, Statistics, Calculator, Tasks, Notes, Contacts and Messages.
+- Emerald wallet with fictional, non-redeemable Emeralds, online payments to accepted Phone contacts on the same relay, and Rainbet blackjack, roulette and five-card draw. Both players need an updated client; balances are local game data, not real money or server-authoritative currency.
 - Improved phone rendering, microphone processing, media loading and Instacraft reels; SnapCraft restored with snaps, stories, Memories, filters and existing Messages integration.
 - Offline-first local features; optional community or self-hosted relay. Optional authenticated TLS transport. Legacy connections are unencrypted. Optional Videos/YouTube integration uses a compatible Rinku/MCEF installation.
 - Experimental group voice calls and consented limited phone-screen sharing are implemented for the new authenticated relay capability only. They do not work on unmodified Nox relay servers. All participants must use compatible updated clients, be mutual contacts and accept the fixed roster; leaving ends the call. No group camera video, dynamic invites or full desktop/game capture in this candidate. See relay-addon/README.md for private-staging instructions.

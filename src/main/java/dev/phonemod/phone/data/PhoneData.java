@@ -178,6 +178,8 @@ public final class PhoneData {
       public String video;
       public long videoMs;
       public String replyTo;
+      public String emeraldTransferId;
+      public long emeraldTransferAmount;
       public Map<String, String> reactions;
    }
 
