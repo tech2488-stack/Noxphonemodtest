@@ -4,7 +4,6 @@ import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.data.EmeraldWallet;
 import dev.phonemod.phone.ui.G;
-import dev.phonemod.phone.ui.Theme;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,8 +11,15 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.resources.Identifier;
 
 public final class RainbetApp extends BaseApp {
-   private enum Game { BLACKJACK, ROULETTE, POKER }
-   private enum Round { READY, PLAYING, RESULT }
+   private static final int FELT = 0xFF0D1814;
+   private static final int PANEL = 0xFF17251F;
+   private static final int GOLD = 0xFFD8B66A;
+   private static final int MINT = 0xFF61D59A;
+   private static final int MUTED = 0xFFA8B5AD;
+   private static final int CARD = 0xFFF5F2E9;
+
+   enum Game { BLACKJACK, ROULETTE, POKER }
+   enum Round { READY, PLAYING, RESULT }
    enum PokerHand {
       NOTHING("No pair", 0), PAIR("Pair (Jacks or better)", 2), TWO_PAIR("Two pair", 3),
       THREE_KIND("Three of a kind", 4), STRAIGHT("Straight", 5), FLUSH("Flush", 7),
@@ -30,28 +36,36 @@ public final class RainbetApp extends BaseApp {
    }
 
    record Card(int rank, int suit) {
-      String label() {
-         String face = switch (rank) {
+      String rankLabel() {
+         return switch (rank) {
             case 11 -> "J";
             case 12 -> "Q";
             case 13 -> "K";
             case 14 -> "A";
             default -> Integer.toString(rank);
          };
-         return face + " " + "SHDC".charAt(suit);
+      }
+
+      String suitLabel() {
+         return String.valueOf("SHCD".charAt(suit));
+      }
+
+      String label() {
+         return rankLabel() + suitLabel();
       }
    }
 
-   private Game game = Game.BLACKJACK;
-   private Round round = Round.READY;
+   Game game = Game.BLACKJACK;
+   Round round = Round.READY;
    private int wager = 10;
    private String rouletteSide = "RED";
    private List<Card> deck = List.of();
    private final List<Card> player = new ArrayList<>();
    private final List<Card> dealer = new ArrayList<>();
    private final boolean[] held = new boolean[5];
-   private String result = "";
+   String result = "";
    private long winReturn;
+   private int rouletteNumber = -1;
 
    public RainbetApp() {
       super("rainbet", "Rainbet");
@@ -59,7 +73,7 @@ public final class RainbetApp extends BaseApp {
 
    @Override
    public Identifier icon() {
-      return Ids.of("textures/app/clock.png");
+      return Ids.of("textures/app/rainbet.png");
    }
 
    @Override
@@ -78,40 +92,48 @@ public final class RainbetApp extends BaseApp {
    }
 
    @Override
+   public int splashColor() {
+      return FELT;
+   }
+
+   @Override
    public boolean supportsTablet() {
       return true;
    }
 
    @Override
+   public boolean lightStatusBar() {
+      return true;
+   }
+
+   @Override
    protected void draw(G g, int mx, int my, float pt) {
-      this.background(g);
-      this.largeTitle(g, "Rainbet", null, null);
-      g.text("DEMO CREDITS ONLY · NO CASH VALUE", 12, 43, Theme.sub(), 0.52F);
-      g.right(EmeraldWallet.credits() + " CR", G.W - 12, 43, Theme.GREEN, 0.65F);
-
+      g.fill(0, 0, G.W, G.H, FELT);
+      g.text("RAINBET", 12, 21, -1, 1.05F);
+      g.text("THE PRACTICE TABLE", 12, 38, MUTED, 0.49F);
+      g.round(G.W - 79, 14, 67, 25, 12, PANEL);
+      g.text(EmeraldWallet.credits() + " CR", G.W - 70, 23, MINT, 0.62F);
+      this.hit(G.W - 82, 10, 72, 33, () -> Phone.get().open(Phone.get().app("emerald")));
+      g.text("PRACTICE CREDITS ONLY · NO CASH VALUE", 12, 49, GOLD, 0.46F);
       int tabWidth = (G.W - 28) / 3;
-      this.tab(g, "Blackjack", Game.BLACKJACK, 10, 58, tabWidth);
-      this.tab(g, "Roulette", Game.ROULETTE, 14 + tabWidth, 58, tabWidth);
-      this.tab(g, "Poker", Game.POKER, 18 + tabWidth * 2, 58, tabWidth);
+      this.tab(g, "BLACKJACK", Game.BLACKJACK, 10, 59, tabWidth);
+      this.tab(g, "ROULETTE", Game.ROULETTE, 14 + tabWidth, 59, tabWidth);
+      this.tab(g, "POKER", Game.POKER, 18 + tabWidth * 2, 59, tabWidth);
 
-      g.round(10, 88, G.W - 20, 33, 10, Theme.bg2());
-      g.text("BET", 18, 101, Theme.sub(), 0.58F);
-      this.button(g, "−", 48, 94, 24, 22, Theme.field(), Theme.text(), () -> adjustWager(-10));
-      g.center(wager + " CR", G.W / 2.0F, 101, Theme.text(), 0.72F);
-      this.button(g, "+", G.W - 72, 94, 24, 22, Theme.field(), Theme.text(), () -> adjustWager(10));
-
-      if (EmeraldWallet.credits() < 10 && round != Round.PLAYING) {
-         g.text("Out of credits?", 12, 136, Theme.sub(), 0.62F);
-         this.button(g, "GET PRACTICE CREDITS IN EMERALD", 10, 151, G.W - 20, 26, Theme.field(),
-            Theme.text(), () -> Phone.get().open(Phone.get().app("emerald")));
-      } else {
-         this.drawGame(g);
-      }
+      g.round(10, 94, G.W - 20, 35, 10, PANEL);
+      g.text("WAGER", 18, 108, MUTED, 0.52F);
+      this.smallButton(g, "−", 56, 99, 24, 25, this::decreaseWager);
+      g.center(wager + " CR", G.W / 2.0F, 107, -1, 0.68F);
+      this.smallButton(g, "+", G.W - 80, 99, 24, 25, this::increaseWager);
+      this.drawGame(g);
    }
 
    private void tab(G g, String label, Game choice, int x, int y, int width) {
-      int color = game == choice ? Theme.GREEN : Theme.field();
-      this.button(g, label, x, y, width, 22, color, game == choice ? -1 : Theme.text(), () -> selectGame(choice));
+      boolean selected = game == choice;
+      g.round(x, y, width, 27, 8, selected ? 0xFF315D45 : PANEL);
+      g.center(label, x + width / 2.0F, y + 10, selected ? MINT : MUTED, 0.48F);
+      if (selected) g.round(x + 7, y + 24, width - 14, 2, 1, MINT);
+      this.hit(x, y, width, 27, () -> selectGame(choice));
    }
 
    private void drawGame(G g) {
@@ -121,74 +143,140 @@ public final class RainbetApp extends BaseApp {
    }
 
    private void drawBlackjack(G g) {
-      g.text("BLACKJACK", 12, 137, Theme.sub(), 0.58F);
-      g.text(round == Round.READY ? "Deal to start a hand" : "Dealer: " + cards(dealer), 12, 157, Theme.text(), 0.68F);
-      g.text(round == Round.READY ? "" : "You: " + cards(player), 12, 179, Theme.text(), 0.68F);
-      if (round != Round.READY) g.text("Your total: " + blackjackScore(player), 12, 198, Theme.sub(), 0.6F);
-      drawResult(g, 222);
+      g.text("BLACKJACK", 14, 148, GOLD, 0.64F);
+      String dealerTotal = round == Round.READY ? "—" : round == Round.PLAYING ? "?" : Integer.toString(blackjackScore(dealer));
+      g.right("Dealer " + dealerTotal, G.W - 14, 149, MUTED, 0.54F);
+      drawCards(g, dealer, 171, round == Round.PLAYING ? 1 : -1);
+      g.hline(14, 221, G.W - 28, 0xFF2C3B32);
+      g.text("YOUR HAND", 14, 234, MUTED, 0.49F);
+      g.right(round == Round.READY ? "—" : "TOTAL  " + blackjackScore(player), G.W - 14, 233, MINT, 0.59F);
+      drawCards(g, player, 251, -1);
+      drawResult(g, 302);
       if (round == Round.PLAYING) {
-         this.button(g, "HIT", 12, 316, (G.W - 30) / 2, 30, Theme.field(), Theme.text(), this::hit);
-         this.button(g, "STAND", 18 + (G.W - 30) / 2, 316, (G.W - 30) / 2, 30, Theme.GREEN, -1, this::stand);
+         this.actionButton(g, "HIT", 12, 333, (G.W - 30) / 2, 31, PANEL, -1, this::hit);
+         this.actionButton(g, "STAND", 18 + (G.W - 30) / 2, 333, (G.W - 30) / 2, 31, 0xFF28734D, -1, this::stand);
       } else {
-         drawDealButton(g, "DEAL", this::dealBlackjack);
+         this.wagerButton(g, "DEAL HAND  ·  " + wager + " CR", this::dealBlackjack);
       }
    }
 
    private void drawRoulette(G g) {
-      g.text("EUROPEAN ROULETTE", 12, 137, Theme.sub(), 0.58F);
-      g.text("Choose a color · 2× return on a win", 12, 156, Theme.text(), 0.6F);
-      this.button(g, "RED", 12, 177, (G.W - 30) / 2, 28, 0xFFB63B42, -1, () -> rouletteSide = "RED");
-      this.button(g, "BLACK", 18 + (G.W - 30) / 2, 177, (G.W - 30) / 2, 28, 0xFF27272A, -1,
-         () -> rouletteSide = "BLACK");
-      g.text("Selected: " + rouletteSide, 12, 217, Theme.text(), 0.65F);
-      drawResult(g, 238);
-      drawDealButton(g, "SPIN", this::spinRoulette);
+      g.text("EUROPEAN ROULETTE", 14, 148, GOLD, 0.64F);
+      g.text("Pick a color. A win returns 2× your wager.", 14, 163, MUTED, 0.49F);
+      int chipW = (G.W - 36) / 2;
+      this.actionButton(g, "RED", 12, 184, chipW, 29, 0xFF963A43, -1, () -> rouletteSide = "RED");
+      this.actionButton(g, "BLACK", 24 + chipW, 184, chipW, 29, 0xFF252A27, -1, () -> rouletteSide = "BLACK");
+      g.circle(G.W / 2, 247, 31, 0xFF9A7940);
+      g.circle(G.W / 2, 247, 25, 0xFF143D2D);
+      g.circle(G.W / 2, 247, 8, 0xFF0B2118);
+      g.center(rouletteNumber < 0 ? rouletteSide : Integer.toString(rouletteNumber), G.W / 2.0F, 242,
+         rouletteNumber < 0 ? GOLD : rouletteColor(rouletteNumber).equals("RED") ? 0xFFFF7777 :
+            rouletteColor(rouletteNumber).equals("BLACK") ? -1 : MINT, 0.67F);
+      g.center(rouletteNumber < 0 ? "READY TO SPIN" : rouletteColor(rouletteNumber), G.W / 2.0F, 282,
+         MUTED, 0.47F);
+      drawResult(g, 305);
+      this.wagerButton(g, "SPIN  ·  " + wager + " CR", this::spinRoulette);
    }
 
    private void drawPoker(G g) {
-      g.text("FIVE-CARD DRAW", 12, 137, Theme.sub(), 0.58F);
-      g.text(round == Round.READY ? "Deal, hold cards, then draw" : "Tap cards to hold", 12, 156, Theme.text(), 0.6F);
+      g.text("FIVE-CARD DRAW", 14, 148, GOLD, 0.64F);
+      g.text(round == Round.PLAYING ? "Tap cards to hold, then draw." : "Build a hand. Jacks or better pays.", 14, 164, MUTED, 0.49F);
       for (int i = 0; i < player.size(); i++) {
-         int x = 10 + i * (G.W - 20) / 5;
-         int width = (G.W - 28) / 5;
-         g.round(x, 179, width, 42, 6, held[i] ? Theme.GREEN : Theme.bg2());
-         g.center(player.get(i).label(), x + width / 2.0F, 192, Theme.text(), 0.65F);
+         int width = Math.min(34, (G.W - 30) / 5);
+         int gap = 4;
+         int total = width * 5 + gap * 4;
+         int x = (G.W - total) / 2 + i * (width + gap);
+         g.round(x, 188, width, 58, 6, held[i] ? 0xFF538B62 : CARD);
+         g.text(player.get(i).rankLabel(), x + 5, 194, player.get(i).suit == 1 || player.get(i).suit == 3 ? 0xFFB33D42 : 0xFF202824, 0.78F);
+         g.center(player.get(i).suitLabel(), x + width / 2.0F, 220,
+            player.get(i).suit == 1 || player.get(i).suit == 3 ? 0xFFB33D42 : 0xFF202824, 0.55F);
          if (round == Round.PLAYING) {
-            g.center(held[i] ? "HOLD" : "DRAW", x + width / 2.0F, 207, held[i] ? -1 : Theme.sub(), 0.42F);
+            g.center(held[i] ? "HELD" : "HOLD", x + width / 2.0F, 236, held[i] ? -1 : 0xFF58635B, 0.38F);
             int card = i;
-            this.hit(x, 179, width, 42, () -> held[card] = !held[card]);
+            this.hit(x, 185, width, 63, () -> held[card] = !held[card]);
          }
       }
-      drawResult(g, 237);
+      g.text("PAIR 2×   TWO PAIR 3×   THREE 4×", 14, 263, MUTED, 0.44F);
+      drawResult(g, 290);
       if (round == Round.PLAYING) {
-         this.button(g, "DRAW", 12, 316, G.W - 24, 30, Theme.GREEN, -1, this::drawPoker);
+         this.actionButton(g, "DRAW HAND", 12, 333, G.W - 24, 31, 0xFF28734D, -1, this::drawPoker);
       } else {
-         drawDealButton(g, "DEAL", this::dealPoker);
+         this.wagerButton(g, "DEAL  ·  " + wager + " CR", this::dealPoker);
       }
    }
 
    private void drawResult(G g, int y) {
-      if (!result.isEmpty()) g.text(g.ellipsize(result, G.W - 24, 0.65F), 12, y, Theme.text(), 0.65F);
-      if (winReturn > 0) g.text("Return: " + winReturn + " CR", 12, y + 18, Theme.GREEN, 0.62F);
+      if (!result.isEmpty()) {
+         g.text(g.ellipsize(result, G.W - 28, 0.55F), 14, y, winReturn > 0 ? MINT : GOLD, 0.55F);
+      }
+      if (winReturn > 0) g.right("RETURN  " + winReturn + " CR", G.W - 14, y + 13, MINT, 0.5F);
    }
 
-   private void drawDealButton(G g, String label, Runnable action) {
-      this.button(g, label + " · " + wager + " CR", 12, 316, G.W - 24, 30, Theme.GREEN, -1, action);
+   private void drawCards(G g, List<Card> cards, int y, int hidden) {
+      if (cards.isEmpty()) {
+         g.round(14, y, 44, 44, 6, 0xFF23332A);
+         g.center("—", 36, y + 18, MUTED, 0.8F);
+         return;
+      }
+      int gap = 4;
+      int width = Math.min(34, (G.W - 28 - (cards.size() - 1) * gap) / cards.size());
+      int total = cards.size() * width + (cards.size() - 1) * gap;
+      int x0 = (G.W - total) / 2;
+      for (int i = 0; i < cards.size(); i++) {
+         Card card = cards.get(i);
+         int x = x0 + i * (width + gap);
+         if (i == hidden) {
+            g.round(x, y, width, 44, 6, 0xFF315D45);
+            g.center("?", x + width / 2.0F, y + 16, MINT, 1.0F);
+         } else {
+            g.round(x, y, width, 44, 6, CARD);
+            boolean red = card.suit == 1 || card.suit == 3;
+            g.text(card.rankLabel(), x + 4, y + 5, red ? 0xFFB33D42 : 0xFF202824, 0.7F);
+            g.center(card.suitLabel(), x + width / 2.0F, y + 25,
+               red ? 0xFFB33D42 : 0xFF202824, 0.48F);
+         }
+      }
    }
 
-   private void selectGame(Game choice) {
-      if (round == Round.PLAYING) return;
+   private void smallButton(G g, String label, int x, int y, int w, int h, Runnable action) {
+      g.round(x, y, w, h, 7, 0xFF26362D);
+      g.center(label, x + w / 2.0F, y + 8, -1, 0.85F);
+      this.hit(x, y, w, h, action);
+   }
+
+   private void actionButton(G g, String label, int x, int y, int w, int h, int bg, int fg, Runnable action) {
+      g.round(x, y, w, h, 9, bg);
+      g.center(label, x + w / 2.0F, y + (h - 7) / 2.0F, fg, 0.62F);
+      this.hit(x, y, w, h, action);
+   }
+
+   private void wagerButton(G g, String label, Runnable action) {
+      boolean enough = EmeraldWallet.credits() >= wager;
+      this.actionButton(g, enough ? label : "ADD CREDITS IN EMERALD", 12, 333, G.W - 24, 31,
+         enough ? 0xFF28734D : 0xFF6D5830, -1,
+         enough ? action : () -> Phone.get().open(Phone.get().app("emerald")));
+   }
+
+   void selectGame(Game choice) {
+      if (game == choice) return;
+      boolean abandoned = round == Round.PLAYING;
       game = choice;
       round = Round.READY;
-      result = "";
+      result = abandoned ? "Previous hand forfeited · wager lost" : "";
       winReturn = 0;
       player.clear();
       dealer.clear();
       for (int i = 0; i < held.length; i++) held[i] = false;
+      rouletteNumber = -1;
    }
 
-   private void adjustWager(int amount) {
-      wager = Math.clamp(wager + amount, 10, (int)Math.min(Integer.MAX_VALUE, Math.max(10, EmeraldWallet.credits())));
+   private void decreaseWager() {
+      wager = Math.max(10, wager - 10);
+   }
+
+   private void increaseWager() {
+      long balance = EmeraldWallet.credits();
+      if (balance >= wager + 10L) wager = Math.min(wager + 10, (int)Math.min(Integer.MAX_VALUE, balance));
    }
 
    private boolean startBet(String name) {
@@ -239,10 +327,10 @@ public final class RainbetApp extends BaseApp {
 
    private void spinRoulette() {
       if (!startBet("roulette")) return;
-      int number = ThreadLocalRandom.current().nextInt(37);
-      String color = rouletteColor(number);
-      settle(rouletteWins(number, rouletteSide) ? (long)wager * 2 : 0,
-         number + " " + color + (rouletteWins(number, rouletteSide) ? " — you win" : " — bet lost"));
+      rouletteNumber = ThreadLocalRandom.current().nextInt(37);
+      String color = rouletteColor(rouletteNumber);
+      settle(rouletteWins(rouletteNumber, rouletteSide) ? (long)wager * 2 : 0,
+         rouletteNumber + " " + color + (rouletteWins(rouletteNumber, rouletteSide) ? " — you win" : " — bet lost"));
    }
 
    private void dealPoker() {

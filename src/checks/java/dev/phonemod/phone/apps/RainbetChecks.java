@@ -8,6 +8,14 @@ public final class RainbetChecks {
    }
 
    public static void run() {
+      RainbetApp app = new RainbetApp();
+      app.selectGame(RainbetApp.Game.ROULETTE);
+      assert app.game == RainbetApp.Game.ROULETTE;
+      app.round = RainbetApp.Round.PLAYING;
+      app.selectGame(RainbetApp.Game.POKER);
+      assert app.game == RainbetApp.Game.POKER && app.round == RainbetApp.Round.READY;
+      assert app.result.equals("Previous hand forfeited · wager lost");
+
       assert RainbetApp.blackjackScore(List.of(card(14, 0), card(7, 1))) == 18;
       assert RainbetApp.blackjackScore(List.of(card(14, 0), card(14, 1), card(9, 2))) == 21;
       assert RainbetApp.blackjackScore(List.of(card(10, 0), card(8, 1), card(7, 2))) == 25;
