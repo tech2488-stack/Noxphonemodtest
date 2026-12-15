@@ -60,7 +60,11 @@ public final class PerformanceChecks {
          double mb = (THREADS.getCurrentThreadAllocatedBytes() - allocated) / 1048576.0 / secs;
          var heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
          System.out.printf(Locale.ROOT, "[perf] %s %.1fs %dx%d %.1f FPS %.2f ms %.2f CPU cores %.1f MiB/s render thread allocated %d MiB heap used %d screen passes%n",
+            //? if >=26.2 {
+            /*label, secs, mc.gameRenderer.mainRenderTarget().width, mc.gameRenderer.mainRenderTarget().height, frames / secs, secs * 1000 / frames,
+            *///?} else {
             label, secs, mc.getMainRenderTarget().width, mc.getMainRenderTarget().height, frames / secs, secs * 1000 / frames,
+            //?}
             cores, mb, heap.getUsed() / 1048576, passes() - passes);
       }, null, 1, 0);
    }
@@ -362,11 +366,19 @@ public final class PerformanceChecks {
             check(passes() > passes, "invalidated Settings repaints");
             MusicPlayer.play(MusicPlayer.SONGS.getFirst(), MusicPlayer.SONGS);
             check(MusicPlayer.current() != null, "phone music started");
+            //? if >=26.2 {
+            /*mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            *///?} else {
             mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            //?}
          }, null, 5, 0);
          step(null, mc -> {
             check(!Phone.get().visible() && MusicPlayer.current() == null, "menu hides phone and stops its music");
+            //? if >=26.2 {
+            /*mc.gui.setScreen(null);
+            *///?} else {
             mc.setScreen(null);
+            //?}
             check(Phone.get().inWorld(), "gameplay restores phone eligibility");
             Phone.get().takeOut();
          }, null, 25, 0);
@@ -527,7 +539,11 @@ public final class PerformanceChecks {
          return;
       }
       System.out.println("[perf] pid " + ProcessHandle.current().pid());
+      //? if >=26.4 {
+      /*HudElementRegistry.addLast(Ids.of("perf_check"), g -> frames++);
+      *///?} else {
       HudElementRegistry.addLast(Ids.of("perf_check"), (g, delta) -> frames++);
+      //?}
       step(null, mc -> Phone.get().putAway(), null, 60, 0);
       sample("closed");
       step(null, mc -> {
@@ -625,14 +641,22 @@ public final class PerformanceChecks {
          check(storeSearch().text.equals("calculator") && Phone.get().current().typing(), "App Store search input");
       }, null, 10, 0);
       step("plus6_store_search", mc -> {
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_A, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL);
+         *///?} else {
          Phone.get().current().keyPressed(65, 2);
+         //?}
          for (char c : "task".toCharArray()) Phone.get().current().charTyped(c);
          click(mc, dev.phonemod.phone.ui.G.W - 22, 68);
          check(storeSearch().text.equals("task") && !storeCategory().equals("All"), "App Store category and search filters");
       }, null, 12, 0);
       step(null, mc -> {
          click(mc, 80, 48);
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_A, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL);
+         *///?} else {
          Phone.get().current().keyPressed(65, 2);
+         //?}
          for (char c : "waypoints".toCharArray()) Phone.get().current().charTyped(c);
          click(mc, dev.phonemod.phone.ui.G.W - 22, 68);
       }, null, 12, 0);
@@ -815,9 +839,17 @@ public final class PerformanceChecks {
       step(null, mc -> click(mc, 54, dev.phonemod.phone.ui.G.H - 26), null, 14, 0);
       step(null, mc -> {
          click(mc, 60, 30);
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_A, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL);
+         *///?} else {
          Phone.get().current().keyPressed(65, 2);
+         //?}
          for (char c : "moon".toCharArray()) Phone.get().current().charTyped(c);
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0);
+         *///?} else {
          Phone.get().current().keyPressed(257, 0);
+         //?}
       }, null, 12, 0);
       step("plus10_instacraft_search", mc -> {
          GramApp app = (GramApp)Phone.get().current();
@@ -826,8 +858,13 @@ public final class PerformanceChecks {
       }, null, 8, 0);
       step(null, mc -> {
          GramApp app = (GramApp)Phone.get().current();
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_A, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL);
+         Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0);
+         *///?} else {
          Phone.get().current().keyPressed(65, 2);
          Phone.get().current().keyPressed(257, 0);
+         //?}
          check(!app.testLocalSearchActive(), "empty local query restores loaded feed");
          click(mc, 130, 51);
          check(app.testExplorePeople(), "people search remains a separate mode");
@@ -841,7 +878,11 @@ public final class PerformanceChecks {
       step(null, mc -> {
          first = player();
          check(first != null && first.image() != null && first.playing(), "local reel plays");
+         //? if >=26.2 {
+         /*Phone.get().current().keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_DOWN, 0);
+         *///?} else {
          Phone.get().current().keyPressed(264, 0);
+         //?}
       }, null, 24, 0);
       step("plus6_retry", mc -> {
          check(!first.ready && !first.playing() && first.image() == null, "old reel released");

@@ -282,9 +282,17 @@ public final class NotesApp extends BaseApp {
       if (this.editing == null) {
          return this.search.key(key, mods);
       } else if (!this.confirmDelete) {
+         //? if >=26.2 {
+         /*boolean ctrl = (mods & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0 || (mods & com.mojang.blaze3d.platform.InputConstants.MOD_SUPER) != 0;
+         *///?} else {
          boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+         //?}
          switch (key) {
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_V:
+            *///?} else {
             case 86:
+            //?}
                if (ctrl) {
                   String c = Minecraft.getInstance().keyboardHandler.getClipboard();
                   if (c != null) {
@@ -292,14 +300,27 @@ public final class NotesApp extends BaseApp {
                   }
                }
                break;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE:
+            *///?} else {
             case 256:
+            //?}
                this.closeNote();
                break;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_RETURN:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER:
+            *///?} else {
             case 257:
             case 335:
+            //?}
                this.type("\n");
                break;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE:
+            *///?} else {
             case 259:
+            //?}
                if (this.editing.text.isEmpty()) {
                   return false;
                }

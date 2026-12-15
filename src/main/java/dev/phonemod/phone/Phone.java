@@ -289,8 +289,13 @@ public final class Phone {
 
    public boolean inWorld() {
       Minecraft mc = Minecraft.getInstance();
+      //? if >=26.2 {
+      /*return !(mc.gui.screen() instanceof TitleScreen || mc.gui.screen() instanceof ConnectScreen
+         || mc.gui.screen() instanceof LevelLoadingScreen || mc.gui.screen() instanceof DisconnectedScreen)
+      *///?} else {
       return !(mc.screen instanceof TitleScreen || mc.screen instanceof ConnectScreen
          || mc.screen instanceof LevelLoadingScreen || mc.screen instanceof DisconnectedScreen)
+      //?}
          && this.session != null && this.session == mc.getConnection() && this.session.getConnection().isConnected()
          && mc.level != null && mc.player != null && mc.gameMode != null && (mc.hasSingleplayerServer() || mc.getCurrentServer() != null);
    }
@@ -314,7 +319,11 @@ public final class Phone {
       dev.phonemod.phone.media.VoiceNotes.cancel();
       this.stack.clear();
       Minecraft mc = Minecraft.getInstance();
+      //? if >=26.2 {
+      /*if (mc.gui.screen() instanceof PhoneScreen) mc.gui.setScreen(null);
+      *///?} else {
       if (mc.screen instanceof PhoneScreen) mc.setScreen(null);
+      //?}
    }
 
    public boolean visible() {
@@ -350,8 +359,13 @@ public final class Phone {
    public void putAway() {
       Switcher.cancel();
       Minecraft mc = Minecraft.getInstance();
+      //? if >=26.2 {
+      /*if (mc.gui.screen() instanceof PhoneScreen) {
+         mc.gui.setScreen(null);
+      *///?} else {
       if (mc.screen instanceof PhoneScreen) {
          mc.setScreen(null);
+      //?}
       }
 
       if (this.mode != Phone.Mode.AWAY) {
@@ -368,8 +382,13 @@ public final class Phone {
       this.takeOut();
       this.mode = Phone.Mode.FOCUS;
       Minecraft mc = Minecraft.getInstance();
+      //? if >=26.2 {
+      /*if (!(mc.gui.screen() instanceof PhoneScreen)) {
+         mc.gui.setScreen(new PhoneScreen());
+      *///?} else {
       if (!(mc.screen instanceof PhoneScreen)) {
          mc.setScreen(new PhoneScreen());
+      //?}
       }
    }
 
@@ -377,8 +396,13 @@ public final class Phone {
       if (!this.inWorld()) return;
       this.takeOut();
       Minecraft mc = Minecraft.getInstance();
+      //? if >=26.2 {
+      /*if (!(mc.gui.screen() instanceof PhoneScreen)) {
+         mc.gui.setScreen(new PhoneScreen());
+      *///?} else {
       if (!(mc.screen instanceof PhoneScreen)) {
          mc.setScreen(new PhoneScreen());
+      //?}
       }
    }
 
@@ -485,7 +509,11 @@ public final class Phone {
 
    public static void playSound(SoundEvent sound, float pitch, float volume) {
       if (Settings.get().sounds) {
+         //? if >=26.4 {
+         /*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(sound), pitch, volume));
+         *///?} else {
          Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+         //?}
       }
    }
 

@@ -228,7 +228,11 @@ public final class WaypointsApp extends BaseApp {
 
    @Override
    public boolean keyPressed(int key, int mods) {
+      //? if >=26.2 {
+      /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && this.name.focused) {
+      *///?} else {
       if (key == 256 && this.name.focused) {
+      //?}
          this.name.focused = false;
          return true;
       }
@@ -497,7 +501,11 @@ public final class WaypointsApp extends BaseApp {
          int py = cy + (int)Math.round((drawnZ - map.z) * map.scale);
          double angle = Math.toRadians(drawnYaw);
          g.round(px - 7, py - 7, 14, 14, 2, 0xff1676ef);
+         //? if >=26.2 {
+         /*net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g.g, mc.player.getSkin(), px - 5, py - 5, 10);
+         *///?} else {
          net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g.g, mc.player.getSkin(), px - 5, py - 5, 10);
+         //?}
          g.circle(px - (int)Math.round(10 * Math.sin(angle)), py + (int)Math.round(10 * Math.cos(angle)), 2, -1);
       }
       if (map.loadingTiles()) g.center("Loading saved terrain...", cx, this.viewTop + 32, -1, 0.6F);

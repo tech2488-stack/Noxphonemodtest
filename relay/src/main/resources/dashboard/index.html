@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>NoxPhone+ Moderation</title>
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="/assets/icon.svg" alt="" width="28" height="28">
+    <span>NoxPhone+ Moderation</span>
+  </div>
+  <div class="user">
+    <span class="user-label">Signed in as</span>
+    <strong id="me-name" class="user-name">…</strong>
+    <button id="logout" class="btn btn-ghost btn-sm" type="button">Log out</button>
+  </div>
+</header>
+
+<noscript><p class="notice notice-error page-notice">This dashboard needs JavaScript.</p></noscript>
+
+<section id="stats" class="stats" aria-label="Overview" aria-busy="true"></section>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" type="button" role="tab" id="tab-review" data-tab="review" aria-controls="panel-review" aria-selected="true">Review <span id="count-review" class="tab-count" hidden></span></button>
+  <button class="tab" type="button" role="tab" id="tab-posts" data-tab="posts" aria-controls="panel-posts" aria-selected="false" tabindex="-1">Posts</button>
+  <button class="tab" type="button" role="tab" id="tab-players" data-tab="players" aria-controls="panel-players" aria-selected="false" tabindex="-1">Players</button>
+  <button class="tab" type="button" role="tab" id="tab-log" data-tab="log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Log</button>
+</nav>
+
+<main id="main" class="main" tabindex="-1">
+  <section id="panel-review" class="panel" role="tabpanel" aria-labelledby="tab-review">
+    <div class="toolbar">
+      <h2 class="panel-title">Review queue</h2>
+      <span id="queue-updated" class="muted small"></span>
+      <span class="spacer"></span>
+      <button id="queue-refresh" class="btn btn-sm" type="button">Refresh</button>
+    </div>
+    <p id="queue-notice" class="notice notice-error" role="alert" hidden></p>
+    <div id="queue-list" class="queue"></div>
+  </section>
+
+  <section id="panel-posts" class="panel" role="tabpanel" aria-labelledby="tab-posts" hidden>
+    <div class="toolbar">
+      <h2 class="panel-title">Posts</h2>
+      <span class="spacer"></span>
+      <form id="posts-search" class="search" role="search">
+        <label class="sr-only" for="posts-q">Search posts by author or caption</label>
+        <input id="posts-q" type="search" placeholder="Search author or caption" autocomplete="off" maxlength="100">
+      </form>
+      <div class="segmented" role="group" aria-label="Filter posts">
+        <button type="button" class="seg" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="seg" data-filter="hidden" aria-pressed="false">Hidden</button>
+        <button type="button" class="seg" data-filter="stories" aria-pressed="false">Stories</button>
+      </div>
+    </div>
+    <div id="posts-list" class="posts"></div>
+    <div class="more">
+      <button id="posts-more" class="btn" type="button" hidden>Load more</button>
+    </div>
+  </section>
+
+  <section id="panel-players" class="panel" role="tabpanel" aria-labelledby="tab-players" hidden>
+    <div class="toolbar">
+      <h2 class="panel-title">Players</h2>
+      <span class="spacer"></span>
+      <form id="players-search" class="search" role="search">
+        <label class="sr-only" for="players-q">Search players by name</label>
+        <input id="players-q" type="search" placeholder="Search players" autocomplete="off" maxlength="40">
+      </form>
+      <label class="select">
+        <span>Sort</span>
+        <select id="players-sort" autocomplete="off">
+          <option value="rep">Reputation</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+    </div>
+    <div id="players-list"></div>
+  </section>
+
+  <section id="panel-log" class="panel" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="toolbar">
+      <h2 class="panel-title">Moderation log</h2>
+      <span class="spacer"></span>
+      <button id="log-refresh" class="btn btn-sm" type="button">Refresh</button>
+    </div>
+    <div id="log-list"></div>
+    <div class="more">
+      <button id="log-more" class="btn" type="button" hidden>Load more</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="detail" class="sheet" aria-labelledby="detail-title">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h2 id="detail-title" class="sheet-title">Post</h2>
+      <button id="detail-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+    </div>
+    <div id="detail-body" class="sheet-body"></div>
+  </div>
+</dialog>
+
+<dialog id="confirm" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+  <form method="dialog" class="confirm-form">
+    <h2 id="confirm-title" class="confirm-title"></h2>
+    <div id="confirm-body" class="confirm-body"></div>
+    <div class="confirm-actions">
+      <button id="confirm-cancel" class="btn" type="submit" value="cancel">Cancel</button>
+      <button id="confirm-ok" class="btn btn-danger" type="submit" value="ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

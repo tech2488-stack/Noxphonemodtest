@@ -253,6 +253,7 @@ public final class Net {
          case "g_img":
          case "g_search":
          case "g_note":
+         case "g_report_ok":
             GramClient.handle(f.json(), f.data(), f.type());
       }
    }

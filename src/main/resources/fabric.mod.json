@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "phone",
-  "version": "1.18.2",
+  "version": "${version}",
   "name": "NoxPhone+",
-  "description": "NoxPhone — by noxcoded\nA fully working iPhone-style phone for Minecraft 1.21.11 (Fabric). Press K to pull it out, J to use it.",
+  "description": "NoxPhone — by noxcoded\nA fully working iPhone-style phone for Minecraft ${minecraft_version} (Fabric). Press K to pull it out, J to use it.",
   "authors": [
     "noxcoded"
   ],
@@ -23,9 +23,10 @@
     "phone.mixins.json"
   ],
   "depends": {
-    "fabricloader": "\u003e\u003d0.16.0",
+    "fabricloader": "${fabric_loader_dependency}",
+    "java": "${java_dependency}",
     "fabric-api": "*",
-    "minecraft": "~1.21.11"
+    "minecraft": "${minecraft_dependency}"
   },
   "suggests": {
     "voicechat": "*"

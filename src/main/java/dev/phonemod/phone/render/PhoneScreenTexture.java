@@ -2,13 +2,31 @@ package dev.phonemod.phone.render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.commands.CommandEncoder;
+*///?} else if >=26.2 {
+/*import com.mojang.blaze3d.systems.CommandEncoder;
+*///?} else {
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.GpuDevice;
+//?}
 import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.GpuFormat;
+*///?} else if >=26.2 {
+/*import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.GpuFormat;
+*///?} else {
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
+//?}
 import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.api.App;
@@ -16,21 +34,42 @@ import dev.phonemod.phone.call.CallManager;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.ui.ControlCenter;
 import dev.phonemod.phone.ui.Switcher;
+//? if <26.2 {
 import dev.phonemod.phone.mixin.GameRendererAccessor;
+//?}
 import dev.phonemod.phone.net.Nearby;
 import dev.phonemod.phone.ui.G;
 import dev.phonemod.phone.ui.PhoneRenderer;
 import java.util.ArrayDeque;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+//? if >=26.2 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.state.GuiRenderState;
+//?}
 import net.minecraft.client.renderer.GameRenderer;
+//? if >=26.2 <26.4 {
+/*import net.minecraft.client.renderer.texture.AbstractTexture;
+*///?} else if <26.2 {
 import net.minecraft.client.renderer.fog.FogRenderer.FogMode;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+//?}
 import net.minecraft.resources.Identifier;
 
+//? if >=26.4 {
+/*public final class PhoneScreenTexture {
+   private GpuTexture texture;
+   private GpuTextureView textureView;
+   /^* 26.4's texture manager only loads textures through providers: this one points at our texture ^/
+   private final dev.phonemod.phone.media.TexHandle handle = new dev.phonemod.phone.media.TexHandle();
+   /^* the frame's timing (26.4's screens and HUD elements don't get it) ^/
+   public static volatile DeltaTracker delta;
+*///?} else {
 public final class PhoneScreenTexture extends AbstractTexture {
+//?}
    public static final Identifier ID = Ids.of("dyn/phone_screen");
    private static PhoneScreenTexture instance;
    public static boolean flipV = true;
@@ -58,7 +97,11 @@ public final class PhoneScreenTexture extends AbstractTexture {
    public static PhoneScreenTexture get() {
       if (instance == null) {
          instance = new PhoneScreenTexture();
+         //? if >=26.4 {
+         /*instance.handle.register(ID);
+         *///?} else {
          Minecraft.getInstance().getTextureManager().register(ID, instance);
+         //?}
       }
 
       return instance;
@@ -90,10 +133,21 @@ public final class PhoneScreenTexture extends AbstractTexture {
             this.retired.add(new Object[]{this.textureView, this.texture, frameNo});
          }
 
+         //? if >=26.2 {
+         /*var device = RenderSystem.getDevice();
+         this.texture = device.createTexture(() -> "Phone screen", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_TEXTURE_BINDING,
+            GpuFormat.RGBA8_UNORM, nw, nh, 1, 1);
+         *///?} else {
          GpuDevice device = RenderSystem.getDevice();
          this.texture = device.createTexture(() -> "Phone screen", 7, TextureFormat.RGBA8, nw, nh, 1, 1);
+         //?}
          this.textureView = device.createTextureView(this.texture);
+         //? if >=26.4 {
+         /*this.handle.view = this.textureView;
+         this.handle.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+         *///?} else {
          this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+         //?}
          this.w = nw;
          this.h = nh;
       }
@@ -140,7 +194,11 @@ public final class PhoneScreenTexture extends AbstractTexture {
                   || ControlCenter.active() || Switcher.isOpen() || !phone.banners().isEmpty() || !phone.hudBanners().isEmpty()
                   || CallManager.get().busy();
                int guiScale0 = mc.getWindow().getGuiScale();
+               //? if >=26.2 {
+               /*int th0 = settings.resolution(profile, mc.gameRenderer.mainRenderTarget().height);
+               *///?} else {
                int th0 = settings.resolution(profile, mc.getMainRenderTarget().height);
+               //?}
                boolean dirty = phone.takeDirty() || th0 != lastResolution || guiScale0 != lastScale;
                int fps = settings.refresh(profile);
                if (animating) {
@@ -178,17 +236,44 @@ public final class PhoneScreenTexture extends AbstractTexture {
                vMax = (float)th / tex.h;
                RenderTarget target = target(sideways, tw, th);
                CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+               //? if >=26.2 {
+               /*enc.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0.0F, 0.0F, 0.0F, 1.0F), target.getDepthTexture(), 1.0);
+               GuiRenderState state = PhoneGui.state();
+               *///?} else {
                enc.clearColorAndDepthTextures(target.getColorTexture(), -16777216, target.getDepthTexture(), 1.0);
                GameRendererAccessor acc = (GameRendererAccessor)gameRenderer;
                GuiRenderState state = acc.phone$guiRenderState();
+               //?}
                state.reset();
                try {
+                  //? if >=26.2 {
+                  /*GuiGraphicsExtractor gg = new GuiGraphicsExtractor(mc, state, -1, -1);
+                  *///?} else {
                   GuiGraphics gg = new GuiGraphics(mc, state, -1, -1);
+                  //?}
                   float pt = delta.getGameTimeDeltaPartialTick(false);
                   PhoneRenderer.renderScreen(gg, k, PhoneHand.mouseX, PhoneHand.mouseY, pt, false);
                   passTarget = target;
                   passScale = p;
+                  //? if >=26.2 {
+                  /*// the GUI renderer sizes its picture from the window: make it the phone's target for this draw
+                  var win = gameRenderer.gameRenderState().windowRenderState;
+                  int ow = win.width;
+                  int oh = win.height;
+                  int os = win.guiScale;
+                  win.width = target.width;
+                  win.height = target.height;
+                  win.guiScale = p;
+                  try {
+                     PhoneGui.renderer(gameRenderer).render();
+                  } finally {
+                     win.width = ow;
+                     win.height = oh;
+                     win.guiScale = os;
+                  }
+                  *///?} else {
                   acc.phone$guiRenderer().render(acc.phone$fogRenderer().getBuffer(FogMode.NONE));
+                  //?}
                } finally {
                   passTarget = null;
                   state.reset();
@@ -222,7 +307,13 @@ public final class PhoneScreenTexture extends AbstractTexture {
    private static RenderTarget target(boolean landscape, int w, int h) {
       RenderTarget t = landscape ? landscapeTarget : portraitTarget;
       if (t == null) {
+         //? if >=26.3 {
+         /*t = new TextureTarget("Phone screen (" + (landscape ? "landscape" : "portrait") + ")", w, h, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+         *///?} else if >=26.2 {
+         /*t = new TextureTarget("Phone screen (" + (landscape ? "landscape" : "portrait") + ")", w, h, true, GpuFormat.RGBA8_UNORM);
+         *///?} else {
          t = new TextureTarget("Phone screen (" + (landscape ? "landscape" : "portrait") + ")", w, h, true);
+         //?}
          if (landscape) {
             landscapeTarget = t;
          } else {

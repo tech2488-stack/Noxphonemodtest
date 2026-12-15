@@ -11,7 +11,8 @@ import java.util.HexFormat;
 
 final class NeuralFilter implements SuppressionEngine {
    private static final int BLOCK = 480;
-   private static final String HASH = "74e9f63afb0ae031eddab1300552a8325ed817ca8df9728e19019008c2cfee0b";
+   // SHA-256 of the shipped, path-redacted DLL (see ARTIFACT-VERIFICATION.md), not the original build
+   private static final String HASH = "ecd0514e44ca488181f8f0d3f60177d05f694a6005cbf7682f0742109dca495d";
    private static volatile boolean unavailable;
    private final float[] input = new float[BLOCK];
    private final float[] output = new float[BLOCK];

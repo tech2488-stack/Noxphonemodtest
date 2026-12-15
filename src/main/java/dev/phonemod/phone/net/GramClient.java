@@ -218,6 +218,60 @@ public final class GramClient {
       }
    }
 
+   /** Report reasons in the order the Report sheet lists them (MODERATION.md, Phone protocol). */
+   public record ReportReason(String id, String label) {}
+
+   public static final List<ReportReason> REPORT_REASONS = List.of(
+      new ReportReason("spam", "Spam"),
+      new ReportReason("nudity", "Nudity or sexual content"),
+      new ReportReason("hate", "Hate speech or symbols"),
+      new ReportReason("harassment", "Bullying or harassment"),
+      new ReportReason("violence", "Violence or threats"),
+      new ReportReason("self_harm", "Suicide or self-harm"),
+      new ReportReason("scam", "Scam or fraud"),
+      new ReportReason("other", "Something else")
+   );
+   public static final int REPORT_NOTE_LIMIT = 200;
+
+   /** Reports a post, or one of its comments when commentId is set. Returns false when nothing was sent. */
+   public static boolean report(String postId, String commentId, String reason, String note) {
+      JsonObject o = reportRequest(postId, commentId, reason, note);
+      if (o == null) return false;
+      if (send(o, null)) return true;
+      Phone.get().notify("Instacraft", "Report not sent: no connection", null, "gram", null);
+      return false;
+   }
+
+   static JsonObject reportRequest(String postId, String commentId, String reason, String note) {
+      if (!reportId(postId) || commentId != null && !reportId(commentId)) return null;
+      String value = "other";
+      for (ReportReason r : REPORT_REASONS) {
+         if (r.id().equals(reason)) value = r.id();
+      }
+      JsonObject o = RelayClient.msg("g_report");
+      o.addProperty("id", postId);
+      if (commentId != null) o.addProperty("cid", commentId);
+      o.addProperty("reason", value);
+      String text = note == null ? "" : note.strip();
+      if (text.length() > REPORT_NOTE_LIMIT) {
+         int end = Character.isHighSurrogate(text.charAt(REPORT_NOTE_LIMIT - 1)) ? REPORT_NOTE_LIMIT - 1 : REPORT_NOTE_LIMIT;
+         text = text.substring(0, end);
+      }
+      if (!text.isEmpty()) o.addProperty("note", text);
+      return o;
+   }
+
+   private static boolean reportId(String id) {
+      return id != null && !id.isBlank() && id.length() <= 128;
+   }
+
+   static String reportResult(JsonObject j) {
+      String item = str(j, "cid") != null ? "comment" : "post";
+      return "already".equals(str(j, "status"))
+         ? "You've already reported this " + item + "."
+         : "Report received. A moderator will review this " + item + ".";
+   }
+
    public static void search(String q) {
       JsonObject o = RelayClient.msg("g_search");
       o.addProperty("q", q);
@@ -405,7 +459,7 @@ public final class GramClient {
 
                for (JsonElement e : o.getAsJsonArray("allComments")) {
                   JsonObject c = e.getAsJsonObject();
-                  p.all.add(new String[]{str(c, "name"), str(c, "text"), str(c, "by")});
+                  p.all.add(new String[]{str(c, "name"), str(c, "text"), str(c, "by"), str(c, "id")});
                }
             }
 
@@ -439,6 +493,9 @@ public final class GramClient {
             Long ticket = asked.get(id);
             if (ticket == null || data == null || data.length == 0) break;
             decodeImage(id, data, ticket);
+            break;
+         case "g_report_ok":
+            Phone.get().notify("Instacraft", reportResult(j), null, "gram", null);
             break;
          case "g_search":
             List<String[]> r = new ArrayList<>();

@@ -126,7 +126,11 @@ public final class ButtonChecks {
       step(null, mc -> {
          click(mc, 153, 63);
          check(Phone.get().current().typing(), "empty Add focuses title");
+         //? if >=26.2 {
+         /*for (char c : "Test roof".toCharArray()) mc.gui.screen().charTyped(new CharacterEvent(c));
+         *///?} else {
          for (char c : "Test roof".toCharArray()) mc.screen.charTyped(new CharacterEvent(c, 0));
+         //?}
       }, null, 5, 0);
       step("plus3_tasks", mc -> click(mc, 153, 63), null, 12, 0);
       step(null, mc -> {

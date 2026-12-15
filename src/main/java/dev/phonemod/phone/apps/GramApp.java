@@ -104,6 +104,9 @@ public final class GramApp extends BaseApp {
    private int sliderX;
    private int sliderY;
    private int sliderW;
+   private GramApp.ReportTarget report;
+   private boolean reportSent;
+   private long reportAt;
 
    public GramApp() {
       super("gram", "Instacraft");
@@ -169,6 +172,7 @@ public final class GramApp extends BaseApp {
    @Override
    public void onClose() {
       this.active = false;
+      this.report = null;
       this.captions.clear();
       this.advance = false;
       this.reelDragging = false;
@@ -183,7 +187,10 @@ public final class GramApp extends BaseApp {
 
    @Override
    public boolean back() {
-      if (this.storyUser != null) {
+      if (this.report != null) {
+         this.closeReport();
+         return true;
+      } else if (this.storyUser != null) {
          this.storyUser = null;
          return true;
       } else {
@@ -223,7 +230,7 @@ public final class GramApp extends BaseApp {
 
    private static String relayProblem() {
       if (!RelayClient.get().connected()) {
-         return "Not connected to the phone relay, so Instacraft can't load. Check Settings > Relay Server.";
+         return "Not connected to the phone relay, so Instacraft can't load. Check Settings > Developer Options > Relay Address.";
       } else {
          return Net.welcomed && !Net.relayAtLeast("1.10.0")
             ? "This server's PhoneRelay plugin is out of date, so posts and profiles can't load. Update it to 1.10.2 or newer (and remove any older PhoneRelay jars from the plugins folder)."
@@ -294,6 +301,10 @@ public final class GramApp extends BaseApp {
 
       if (this.storyUser != null) {
          this.drawStory(g);
+      }
+
+      if (this.report != null) {
+         this.drawReport(g);
       }
 
       float t = (float)(System.currentTimeMillis() - this.tabAt) / 180.0F;
@@ -769,6 +780,8 @@ public final class GramApp extends BaseApp {
                   this.back();
                }
             });
+         } else if (canReport(p.by)) {
+            this.listHit(G.W - 30, y, 30, 26, () -> this.openReport(p.id, null));
          }
       }
 
@@ -1171,6 +1184,11 @@ public final class GramApp extends BaseApp {
             if (this.visible(y, 12 + lines.size() * 9)) {
                face(g, c[2], c[0], 9, y, 15);
                bold(g, c[0], 30.0F, y, Theme.text(), 0.55F);
+               String cid = c.length > 3 ? c[3] : null;
+               if (cid != null && canReport(c[2])) {
+                  g.right("•••", G.W - 10, y, Theme.sub(), 0.45F);
+                  this.listHit(G.W - 30, y - 3, 30, 12, () -> this.openReport(p.id, cid));
+               }
 
                for (int i = 0; i < lines.size(); i++) {
                   g.text(lines.get(i), 30.0F, y + 9 + i * 9, Theme.text(), 0.55F);
@@ -1541,7 +1559,8 @@ public final class GramApp extends BaseApp {
    private void drawStory(G g) {
       this.hits.clear();
       GramClient.StoryUser s = this.storyUser;
-      long now = System.currentTimeMillis();
+      // The story stands still while its Report sheet is open.
+      long now = this.report != null ? this.reportAt : System.currentTimeMillis();
       GramClient.Post p = s.items.get(Math.min(this.storyIndex, s.items.size() - 1));
       long len = p.video != null && p.vms > 0L ? p.vms : 5000L;
       float t = (float)(now - this.storyAt) / (float)len;
@@ -1601,8 +1620,16 @@ public final class GramApp extends BaseApp {
       bold(g, s.name, 28.0F, 27.0F, -1, 0.6F);
       g.text(shortAgo(p.ts), 32.0F + g.width(s.name, 0.6F, false), 27.0F, -1140850689, 0.55F);
       g.right("×", G.W - 10, 26.0F, -1, 1.1F);
+      boolean reportable = canReport(p.by);
+      if (reportable) {
+         g.right("•••", G.W - 30, 28.0F, -1, 0.55F);
+      }
       pose.popMatrix();
       this.hit(G.W - 26, 22, 26, 22, () -> this.storyUser = null);
+      if (reportable) {
+         String storyId = p.id;
+         this.hit(G.W - 52, 22, 26, 22, () -> this.openReport(storyId, null));
+      }
       this.hit(0, 44, G.W / 3, G.H, () -> {
          this.storyIndex = Math.max(0, this.storyIndex - 1);
          this.storyAt = System.currentTimeMillis();
@@ -1614,6 +1641,73 @@ public final class GramApp extends BaseApp {
             this.storyUser = null;
          }
       });
+   }
+
+   private record ReportTarget(String postId, String commentId) {}
+
+   private static boolean canReport(String author) {
+      return author != null && !author.equals(me()) && RelayClient.get().reportsSupported();
+   }
+
+   private void openReport(String postId, String commentId) {
+      this.report = new GramApp.ReportTarget(postId, commentId);
+      this.reportSent = false;
+      this.reportAt = System.currentTimeMillis();
+      this.comment.focused = this.caption.focused = this.searchField.focused = false;
+   }
+
+   private void closeReport() {
+      if (this.report == null) return;
+      if (this.storyUser != null) {
+         this.storyAt += System.currentTimeMillis() - this.reportAt;
+      }
+      this.report = null;
+   }
+
+   private void sendReport(GramClient.ReportReason reason) {
+      GramApp.ReportTarget r = this.report;
+      if (r != null && GramClient.report(r.postId(), r.commentId(), reason.id(), null)) {
+         this.reportSent = true;
+      } else {
+         this.closeReport();
+      }
+   }
+
+   private void drawReport(G g) {
+      this.hits.clear();
+      GramApp.ReportTarget r = this.report;
+      float open = Math.min(1.0F, (float)(System.currentTimeMillis() - this.reportAt) / 220.0F);
+      float e = 1.0F - (1.0F - open) * (1.0F - open) * (1.0F - open);
+      List<GramClient.ReportReason> reasons = GramClient.REPORT_REASONS;
+      int sheetH = this.reportSent ? 134 : 52 + reasons.size() * 22 + 10;
+      int top = G.H - sheetH + Math.round((1.0F - e) * sheetH);
+      g.fill(0, 0, G.W, G.H, (int)(e * 140.0F) << 24);
+      g.round(0, top, G.W, sheetH + 12, 12, Theme.bg());
+      g.round(G.W / 2 - 16, top + 6, 32, 3, 1, Theme.line());
+      g.center("Report", G.W / 2.0F, top + 16, Theme.text(), 0.8F);
+      g.center("Report", G.W / 2.0F + 0.35F, top + 16, Theme.text(), 0.8F);
+      g.hline(0, top + 30, G.W, Theme.line());
+      this.hit(0, 0, G.W, top, this::closeReport);
+      this.hit(0, top, G.W, G.H - top, () -> {});
+      if (this.reportSent) {
+         g.circle(G.W / 2, top + 52, 12, BLUE);
+         g.center("✓", G.W / 2.0F, top + 47, -1, 1.0F);
+         g.center("Thanks for letting us know", G.W / 2.0F, top + 72, Theme.text(), 0.65F);
+         g.center("Thanks for letting us know", G.W / 2.0F + 0.35F, top + 72, Theme.text(), 0.65F);
+         g.center("A moderator will review it.", G.W / 2.0F, top + 84, Theme.sub(), 0.55F);
+         this.button(g, "Done", 12, top + 102, G.W - 24, 20, BLUE, -1, this::closeReport);
+      } else {
+         String item = r.commentId() != null ? "comment" : "post";
+         bold(g, "Why are you reporting this " + item + "?", 12.0F, top + 38, Theme.text(), 0.62F);
+         int y = top + 52;
+         for (GramClient.ReportReason reason : reasons) {
+            g.text(reason.label(), 12.0F, y + 7, Theme.text(), 0.62F);
+            g.right(">", G.W - 12, y + 7, Theme.sub(), 0.62F);
+            g.hline(12, y + 21, G.W - 12, Theme.line());
+            this.hit(0, y, G.W, 22, () -> this.sendReport(reason));
+            y += 22;
+         }
+      }
    }
 
    private void openEdit() {
@@ -1767,6 +1861,10 @@ public final class GramApp extends BaseApp {
 
    @Override
    public boolean mouseClicked(double x, double y, int button) {
+      if (this.report != null) {
+         return super.mouseClicked(x, y, button);
+      }
+
       if (this.view == GramApp.View.POST) {
          this.comment.click(x, y);
       }
@@ -1891,6 +1989,9 @@ public final class GramApp extends BaseApp {
 
    @Override
    public boolean mouseScrolled(double x, double y, double amount) {
+      if (this.report != null) {
+         return true;
+      }
       if (this.view == View.REELS && this.storyUser == null && amount != 0) {
          this.moveReel(amount < 0 ? 1 : -1);
          return true;
@@ -1905,18 +2006,29 @@ public final class GramApp extends BaseApp {
 
    @Override
    public boolean keyPressed(int key, int mods) {
-      if (this.comment.key(key, mods) || this.caption.key(key, mods)) {
+      if (this.report != null) {
+         return false;
+      } else if (this.comment.key(key, mods) || this.caption.key(key, mods)) {
          return true;
       } else if (this.view == View.SEARCH && !this.explorePeople && this.searchField.focused
+         //? if >=26.2 {
+         /*&& (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) && this.searchField.text.isBlank()) {
+         *///?} else {
          && (key == 257 || key == 335) && this.searchField.text.isBlank()) {
+         //?}
          this.submitExploreSearch("");
          return true;
       } else if (this.searchField.key(key, mods)) {
          return true;
       } else {
          if (this.view == GramApp.View.REELS) {
+            //? if >=26.2 {
+            /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN || key == com.mojang.blaze3d.platform.InputConstants.KEY_UP) {
+               this.moveReel(key == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN ? 1 : -1);
+            *///?} else {
             if (key == 264 || key == 265) {
                this.moveReel(key == 264 ? 1 : -1);
+            //?}
                return true;
             }
          }

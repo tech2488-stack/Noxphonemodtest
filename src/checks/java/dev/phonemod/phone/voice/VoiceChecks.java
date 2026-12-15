@@ -91,6 +91,7 @@ public class VoiceChecks {
       LocalAudioChecks.run();
       NeuralChecks.run();
       dev.phonemod.phone.render.PlacementChecks.run();
+      dev.phonemod.phone.render.SelfiePoseChecks.run();
       dev.phonemod.lab.ChecklistChecks.run();
       CallChecks.run();
       dev.phonemod.phone.call.GroupAudioChecks.run();
@@ -113,6 +114,7 @@ public class VoiceChecks {
       dev.phonemod.lab.FixedGroupChecks.run();
       dev.phonemod.phone.net.MessageGuardChecks.run();
       dev.phonemod.phone.net.SnapChecks.run();
+      dev.phonemod.phone.net.GramReportChecks.run();
       dev.phonemod.phone.media.ReelChecks.run();
       dev.phonemod.phone.media.VideoArchiveChecks.run();
       dev.phonemod.phone.media.VideoFramePlanChecks.run();

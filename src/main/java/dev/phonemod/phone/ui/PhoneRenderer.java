@@ -11,7 +11,11 @@ import dev.phonemod.phone.net.RelayClient;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+//? if >=26.2 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import org.joml.Matrix3x2fStack;
 
 public final class PhoneRenderer {
@@ -25,11 +29,19 @@ public final class PhoneRenderer {
    private PhoneRenderer() {
    }
 
+   //? if >=26.2 {
+   /*public static void renderScreen(GuiGraphicsExtractor gg, float k, int mx, int my, float pt) {
+   *///?} else {
    public static void renderScreen(GuiGraphics gg, float k, int mx, int my, float pt) {
+   //?}
       renderScreen(gg, k, mx, my, pt, false);
    }
 
+   //? if >=26.2 {
+   /*public static void renderScreen(GuiGraphicsExtractor gg, float k, int mx, int my, float pt, boolean turned) {
+   *///?} else {
    public static void renderScreen(GuiGraphics gg, float k, int mx, int my, float pt, boolean turned) {
+   //?}
       Matrix3x2fStack pose = gg.pose();
       pose.pushMatrix();
       pose.scale(k, k);
@@ -268,7 +280,11 @@ public final class PhoneRenderer {
       return null;
    }
 
+   //? if >=26.2 {
+   /*public static void renderHudBanners(GuiGraphicsExtractor gg) {
+   *///?} else {
    public static void renderHudBanners(GuiGraphics gg) {
+   //?}
       List<Phone.Banner> list = Phone.get().hudBanners();
       if (!list.isEmpty()) {
          Matrix3x2fStack pose = gg.pose();

@@ -30,6 +30,8 @@ public final class Web {
         void key(int key, int modifiers);
         void type(char c);
         void close();
+        /** once per game tick while browsing (finishes setting up a new browser) */
+        void tick();
     }
 
     public static final String MOD_ID = "rinku";
@@ -48,6 +50,7 @@ public final class Web {
     /** the browser, or null when Rinku isn't installed (or failed to start) */
     public static void closeExisting() {
         if (engine != null) engine.close();
+        YouTubeAdBlock.reset();
     }
 
     public static Engine engine() {

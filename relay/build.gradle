@@ -1,0 +1,44 @@
+// The NoxPhone relay: a standalone Java 21 server the phones connect to. Build: gradlew :relay:jar  (build/libs/phone-relay.jar)
+plugins {
+    id 'java'
+}
+
+repositories {
+    // Maven Central's mirror first: Central itself often answers CI with "429 Too Many Requests"
+    maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/'; name = 'Maven Central mirror' }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.11.0'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+sourceSets {
+    checks {
+        java.srcDir 'src/checks/java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('relayChecks', JavaExec) {
+    description = 'Runs the relay regression checks with assertions on'
+    group = 'verification'
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'dev.phonemod.relay.RelayChecks'
+    jvmArgs '-ea'
+}
+check.dependsOn relayChecks
+
+jar {
+    archiveBaseName = 'phone-relay'
+    archiveVersion = ''
+    manifest { attributes 'Main-Class': 'dev.phonemod.relay.RelayServer' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/9/module-info.class', 'module-info.class'
+}

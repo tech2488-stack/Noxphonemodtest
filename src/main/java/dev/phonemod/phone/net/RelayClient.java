@@ -25,6 +25,9 @@ public final class RelayClient {
    private volatile long connectionGeneration;
    private volatile boolean secureGroupCapability;
    public boolean secureGroups() { return connected() && secureGroupCapability; }
+   // The relay offers Instacraft reports (g_report) only when its welcome says plusReports.
+   private volatile boolean reportCapability;
+   public boolean reportsSupported() { return connected() && reportCapability; }
    private volatile CallUdp udp;
    private final java.util.Set<String> blockedCalls = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -113,6 +116,7 @@ public final class RelayClient {
       synchronized (this) {
          this.connectionGeneration++;
          this.secureGroupCapability = false;
+         this.reportCapability = false;
          this.wake = true;
          this.out = null;
          this.clearQueues();
@@ -316,6 +320,7 @@ public final class RelayClient {
                }
             } finally {
                this.out = null;
+               this.reportCapability = false;
                CallUdp link = udp;
                udp = null;
                if (link != null) link.close();
@@ -352,13 +357,42 @@ public final class RelayClient {
          throw new IOException("Relay connection revoked");
    }
 
+   /** Automatic relay addresses whose relay answered the legacy handshake after refusing TLS; not offered TLS again. */
+   private static final java.util.Set<String> LEGACY_RELAYS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
    private void session(String addr, long generation) throws Exception {
-      RelayEndpoint endpoint = RelayEndpoint.parse(addr);
+      RelayEndpoint parsed = RelayEndpoint.parse(addr);
+      String key = parsed.host() + ":" + parsed.port();
+      // An address without tls:// or tcp:// tries verified TLS first, so "relay.example.net" reaches a TLS relay too. It
+      // uses the legacy transport only when the relay does not speak TLS, never after a certificate failure. A host that
+      // names the default relay is already TLS and never falls back.
+      boolean automatic = RelayEndpoint.automatic(addr.trim()) && !parsed.tls() && !LEGACY_RELAYS.contains(key);
+      RelayEndpoint endpoint = automatic ? parsed.secure() : parsed;
+      Socket s = this.open(endpoint, generation);
+      if (s == null) return;
+      Socket secured;
+      String legacyKey = null;
+      try {
+         secured = endpoint.transport(s);
+      } catch (IOException failed) {
+         if (!automatic || !RelayEndpoint.notTls(failed)) throw failed;
+         try { s.close(); } catch (IOException ignored) {}
+         endpoint = parsed;
+         s = this.open(endpoint, generation);
+         if (s == null) return;
+         secured = s;
+         legacyKey = key;
+      }
+      this.session(endpoint, s, secured, legacyKey, generation);
+   }
+
+   /** Connects a new relay socket for this connection generation; null when the connection was revoked meanwhile. */
+   private Socket open(RelayEndpoint endpoint, long generation) throws IOException {
       Socket s = new Socket();
       synchronized (this) {
          if (!networkAllowed.getAsBoolean() || generation != connectionGeneration) {
             s.close();
-            return;
+            return null;
          }
          this.socket = s;
       }
@@ -367,7 +401,12 @@ public final class RelayClient {
       s.setTcpNoDelay(true);
       s.setSoTimeout(10000);
       requireSession(s, generation);
-      try (Socket transport = endpoint.transport(s)) {
+      return s;
+   }
+
+   /** @param legacyKey set when an automatic address fell back to the legacy transport; remembered once the relay answers */
+   private void session(RelayEndpoint endpoint, Socket s, Socket secured, String legacyKey, long generation) throws Exception {
+      try (Socket transport = secured) {
          requireSession(s, generation);
          s.setSoTimeout(60000);
          transport.setSoTimeout(60000);
@@ -389,6 +428,7 @@ public final class RelayClient {
          if (!ch.type().equals("challenge")) {
             throw new IOException("unexpected " + ch.type());
          } else {
+            if (legacyKey != null) LEGACY_RELAYS.add(legacyKey);
             requireSession(s, generation);
             if (endpoint.tls() && !ch.bool("onlineMode"))
                throw new RejectedException("TLS relay must verify Minecraft identities");
@@ -416,6 +456,7 @@ public final class RelayClient {
                      this.pingAt = this.lastPong = 0;
                      blockedCalls.clear();
                      this.secureGroupCapability = endpoint.tls() && ch.bool("onlineMode") && first.bool("plusGroupCalls");
+                     this.reportCapability = first.bool("plusReports");
                      this.sessionId++;
                      this.out = o;
                      this.setState(RelayClient.State.CONNECTED, endpoint.tls() ? "Connected · TLS" : "Connected · unencrypted");

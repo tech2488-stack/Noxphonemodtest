@@ -37,7 +37,11 @@ public final class BackView {
    }
 
    private static void render(GameRenderer gr, DeltaTracker delta) {
+      //? if >=26.2 {
+      /*RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+      *///?} else {
       RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+      //?}
       if (target == null || target.width != main.width || target.height != main.height) {
          valid = false;
          if (target != null) {
@@ -46,7 +50,13 @@ public final class BackView {
          }
 
          SelfieCam.resetBack();
+         //? if >=26.3 {
+         /*target = new TextureTarget("Phone back camera", main.width, main.height, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
+         *///?} else if >=26.2 {
+         /*target = new TextureTarget("Phone back camera", main.width, main.height, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+         *///?} else {
          target = new TextureTarget("Phone back camera", main.width, main.height, false);
+         //?}
       }
 
       valid = SelfieCam.renderBack(gr, delta, target, main.width, main.height, fov);

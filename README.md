@@ -1,12 +1,12 @@
 # NoxPhone+
 
-An enhanced, client-side NoxPhone mod for **Minecraft Java 1.21.11, Fabric and Java 21**. Original NoxPhone by **noxcoded (Nox)**; upstream: [phone-mod](https://github.com/sillyuh0-bit/phone-mod). Plus is a separate community development project, not an official upstream release.
+An enhanced, client-side NoxPhone mod for **Minecraft Java 1.21.11, 26.2, 26.3 and 26.4 on Fabric** (Java 21 for 1.21.11, Java 25 for 26.x). Original NoxPhone by **noxcoded (Nox)**; upstream: [phone-mod](https://github.com/sillyuh0-bit/phone-mod). Plus is a separate community development project, not an official upstream release.
 
 ## Getting started
 
-Install Fabric and Fabric API for Minecraft 1.21.11, then install one compatible phone mod JAR. NoxPhone and NoxPhone+ share the mod ID `phone`, so do not install both. Press K to pull out the phone and J to use it (configurable keybinds).
+Install Fabric and Fabric API for your Minecraft version, then install the phone mod JAR built for that version (`+mc<version>` in its name). NoxPhone and NoxPhone+ share the mod ID `phone`, so do not install both. Press K to pull out the phone and J to use it (configurable keybinds).
 
-Local apps are available without connecting to a relay. Settings > Relay Server lets you opt in to community or self-hosted online features. Microphone access, nearby screen sharing, server presence and UDP are off by default on fresh installs. Existing user settings are preserved. See the settings and troubleshooting section below.
+Local apps are available without connecting to a relay. Settings > Developer Options > Backend > Relay Address lets you opt in to the NoxPhone+ relay at `nox.ender.best` (the default) or another relay. Microphone access, nearby screen sharing, server presence and UDP are off by default on fresh installs. Existing user settings are preserved. See the settings and troubleshooting section below.
 
 ## Downloads
 
@@ -14,7 +14,9 @@ Official compiled downloads are intended for Modrinth only. This repository prov
 
 ## Build from source
 
-Install JDK 21. From this checkout, run `./gradlew check assemble` (Linux/macOS) or `gradlew.bat check assemble` (Windows PowerShell: ` .\gradlew.bat check assemble`). Gradle downloads build dependencies on the first run. Use Windows x64 for the native audio regression checks. Build outputs are in `build/libs/`. The source is already recovered; do not run the old source recovery setup to build this version.
+Install JDK 25; JDK 21 is also used for 1.21.11 (Gradle downloads either if it is missing). From this checkout, run `./gradlew check assemble` (Linux/macOS) or `gradlew.bat check assemble` (Windows PowerShell: ` .\gradlew.bat check assemble`) to check and build every version, or one version with `:26.2-fabric:check :26.2-fabric:assemble`. Gradle downloads build dependencies on the first run. Use Windows x64 for the native audio regression checks. Build outputs are in `versions/<version>-fabric/build/libs/`. The source is already recovered; do not run the old source recovery setup to build this version.
+
+One source tree serves every version through [Stonecutter](https://stonecutter.kikugie.dev): `src/` reads as the 1.21.11 code, and code for other versions sits in `//? if >=26.2 { ... }` comments. Each version's settings are in `versions/<version>-fabric/gradle.properties`. In IntelliJ, the shared run configurations in the Fabric folder start, check or build each version. To edit another version's code uncommented, switch with the Gradle task `Set active project to <version>-fabric`, then run `Reset active project` before committing.
 
 ## Network and security
 
@@ -29,13 +31,14 @@ Original NoxPhone metadata declares MIT. Preserve the original author's copyrigh
 ## Highlights
 - Phone and tablet, Camera and Photos, local Music, Maps and waypoints, Statistics, Calculator, Tasks, Notes, Contacts and Messages.
 - Improved phone rendering, microphone processing, media loading and Instacraft reels; SnapCraft restored with snaps, stories, Memories, filters and existing Messages integration.
-- Offline-first local features; optional community or self-hosted relay. Optional authenticated TLS transport. Legacy connections are unencrypted. Optional Videos/YouTube integration uses a compatible Rinku/MCEF installation.
+- Report Instacraft posts, stories and comments ("•••") on relays with moderation. Moderators review reports on a Discord sign-in dashboard; see [relay/MODERATION.md](relay/MODERATION.md).
+- Offline-first local features; optional NoxPhone+ (`nox.ender.best`) or self-hosted relay. Optional authenticated TLS transport. Legacy connections are unencrypted. Optional Videos/YouTube integration uses a compatible Rinku/MCEF installation.
 - Experimental group voice calls and consented limited phone-screen sharing are implemented for the new authenticated relay capability only. They do not work on unmodified Nox relay servers. All participants must use compatible updated clients, be mutual contacts and accept the fixed roster; leaving ends the call. No group camera video, dynamic invites or full desktop/game capture in this candidate. See relay-addon/README.md for private-staging instructions.
 
 ## Why some settings are off by default
 Fresh installations use the original wallpaper/appearance, automatic performance profile, Medium camera/video quality, Basic suppression, default audio devices and neutral settings. Existing users keep their saved preferences. The mod does not ship a personal settings file, account cache, contacts, saved media or a private test configuration.
 
-- **Local only**: on for fresh installs. Local camera, music, maps and utility apps work without a developer-controlled relay. To use messaging, ordinary calls, Instacraft and SnapCraft social features, open Settings > Relay Server. Choose the community address or enter your own, choose Save and connect, and restart Minecraft after an address change. Connecting to a legacy relay sends traffic unencrypted; prefer a verified TLS endpoint when available. Local only also disables external video/browser fetches.
+- **Local only**: on for fresh installs. Local camera, music, maps and utility apps work without a developer-controlled relay. To use messaging, ordinary calls, Instacraft and SnapCraft social features, open Settings > Developer Options > Backend > Relay Address. Keep the default NoxPhone+ relay (`tls://nox.ender.best:25600`; typing `nox.ender.best` also reaches it) or enter another relay (an address without `tls://` tries verified TLS first), choose Save and connect, and restart Minecraft after an address change. Connecting to a legacy relay sends traffic unencrypted; prefer a verified TLS endpoint when available. Local only also disables external video/browser fetches.
 - **Tablet mode**: off on fresh installations. If migrating an older profile and the phone opens as a tablet, disable Tablet in Settings > Size & Position.
 - **Microphone**: off until enabled in Settings > Microphone. Enable it only if you want to send voice or record microphone audio. Choose an input and output device if Auto/default is wrong; microphone test, suppression and talk mode are configurable. Muting or leaving revokes microphone capture. Advanced DFN3 modes are opt-in because they consume extra resources and depend on supported native libraries.
 - **Share my server / Nearby public screen**: off. They disclose server presence and limited phone content to nearby users; never necessary for ordinary local use. Nearby screen sharing is restricted to approved non-private apps. Group screen sharing is separately opt-in, not controlled by the nearby setting.

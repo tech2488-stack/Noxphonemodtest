@@ -111,7 +111,7 @@ public final class SettingsApp extends BaseApp {
    protected int pageDepth() {
       return switch (this.page) {
          case MAIN -> 0;
-         case CROP, DEVICES, TEST, DIAGNOSTICS -> 2;
+         case CROP, DEVICES, TEST, DIAGNOSTICS, RELAY -> 2;
          default -> 1;
       };
    }
@@ -144,6 +144,9 @@ public final class SettingsApp extends BaseApp {
       }
       if (this.page == SettingsApp.Page.CROP) {
          this.page = SettingsApp.Page.WALLPAPER;
+         return true;
+      } else if (this.page == Page.RELAY) {
+         this.page = Page.DEVELOPER;
          return true;
       } else if (this.page != SettingsApp.Page.MAIN) {
          this.page = SettingsApp.Page.MAIN;
@@ -195,6 +198,9 @@ public final class SettingsApp extends BaseApp {
             break;
          case VOICE:
             this.drawVoice(g);
+            break;
+         case DEVELOPER:
+            this.drawDeveloper(g);
             break;
          case RELAY:
             this.drawRelay(g);
@@ -295,15 +301,9 @@ public final class SettingsApp extends BaseApp {
       RelayClient rc = RelayClient.get();
       g.text(g.ellipsize(rc.stateText(), G.W - 70, 0.55F), 50.0F, this.y + 21, rc.connected() ? -13577896 : -50384, 0.55F);
       this.y += 46;
-      this.group(g, 4);
-      this.row(g, 0, 4, "wifi", -16087809, "Relay Server", s.relay.isEmpty() ? "Not set" : s.relay, () -> {
-         this.page = SettingsApp.Page.RELAY;
-         this.relayField.text = Settings.get().relay;
-         this.relayField.focused = true;
-         this.relayError = null;
-      });
-      this.toggleRow(g, 1, 4, "wifi", -16087809, "Local only", () -> s.offlineMode, this::localOnly);
-      this.toggleRow(g, 2, 4, "globe", -13318311, "Share my server", () -> s.shareServer, v -> {
+      this.group(g, 3);
+      this.toggleRow(g, 0, 3, "wifi", -16087809, "Local only", () -> s.offlineMode, this::localOnly);
+      this.toggleRow(g, 1, 3, "globe", -13318311, "Share my server", () -> s.shareServer, v -> {
          if (v && s.offlineMode) {
             dev.phonemod.phone.Phone.get().notify("Settings", "Disable Local only first.", null, "settings", null);
             return;
@@ -314,14 +314,14 @@ public final class SettingsApp extends BaseApp {
             RelayClient.get().setStatus(null);
          }
       });
-      this.toggleRow(g, 3, 4, "wallpaper", -16087809, "Nearby public screen", () -> s.shareScreen, v -> {
+      this.toggleRow(g, 2, 3, "wallpaper", -16087809, "Nearby public screen", () -> s.shareScreen, v -> {
          if (v && (s.offlineMode || !s.shareServer)) {
             dev.phonemod.phone.Phone.get().notify("Settings", "Enable Share my server first.", null, "settings", null);
          } else {
             s.shareScreen = v;
          }
       });
-      this.y += 98;
+      this.y += 76;
       this.group(g, 4);
       this.row(g, 0, 4, "wallpaper", -13455898, "Wallpaper", null, () -> {
          this.page = SettingsApp.Page.WALLPAPER;
@@ -335,14 +335,15 @@ public final class SettingsApp extends BaseApp {
       this.toggleRow(g, 2, 4, "moon", -10987818, "Dark Mode", () -> s.darkMode, v -> s.darkMode = v);
       this.toggleRow(g, 3, 4, "clock", -7434605, "24-Hour Time", () -> s.use24h, v -> s.use24h = v);
       this.y += 98;
-      this.group(g, 3);
-      this.toggleRow(g, 0, 3, "lock", -7434605, "Lock Screen", () -> s.lockScreen, v -> s.lockScreen = v);
-      this.toggleRow(g, 1, 3, "hand", -27392, "Hold in right hand", () -> s.rightHand, v -> s.rightHand = v);
-      this.row(g, 2, 3, "size", -27392, "Size & Position", "", () -> {
+      this.group(g, 4);
+      this.toggleRow(g, 0, 4, "lock", -7434605, "Lock Screen", () -> s.lockScreen, v -> s.lockScreen = v);
+      this.toggleRow(g, 1, 4, "hand", -27392, "Hold in right hand", () -> s.rightHand, v -> s.rightHand = v);
+      this.toggleRow(g, 2, 4, "globe", -13318311, "Block YouTube ads", () -> s.blockYouTubeAds, v -> s.blockYouTubeAds = v);
+      this.row(g, 3, 4, "size", -27392, "Size & Position", "", () -> {
          this.page = Page.PLACEMENT;
          this.scroll = this.scrollTarget = 0;
       });
-      this.y += 76;
+      this.y += 98;
       this.group(g, 8);
       this.toggleRow(g, 0, 8, "bell", -50384, "Notify when put away", () -> s.notifyWhenAway, v -> s.notifyWhenAway = v);
       this.toggleRow(g, 1, 8, "sound", -53931, "Sounds", () -> s.sounds, v -> s.sounds = v);
@@ -404,6 +405,12 @@ public final class SettingsApp extends BaseApp {
       this.group(g, 1);
       this.row(g, 0, 1, "msg_mic", -50384, "Microphone", s.allowMic ? "On" : "Off", () -> {
          this.page = Page.VOICE;
+         this.scroll = this.scrollTarget = 0;
+      });
+      this.y += 32;
+      this.group(g, 1);
+      this.row(g, 0, 1, "lock", -7434605, "Developer Options", "", () -> {
+         this.page = Page.DEVELOPER;
          this.scroll = this.scrollTarget = 0;
       });
       this.y += 32;
@@ -473,7 +480,11 @@ public final class SettingsApp extends BaseApp {
       }
       Profile active = Shaders.profile(s);
       int fps = s.refresh(active);
+      //? if >=26.2 {
+      /*int pixels = s.resolution(active, Minecraft.getInstance().gameRenderer.mainRenderTarget().height);
+      *///?} else {
       int pixels = s.resolution(active, Minecraft.getInstance().getMainRenderTarget().height);
+      //?}
       this.group(g, 4);
       this.detail(g, "Game backend", Shaders.backend());
       this.detail(g, "Active profile", active.label);
@@ -677,7 +688,11 @@ public final class SettingsApp extends BaseApp {
    public void tick() {
       if (this.page == Page.TEST) {
          Minecraft mc = Minecraft.getInstance();
+         //? if >=26.2 {
+         /*if (!mc.isWindowActive() || !(mc.gui.screen() instanceof PhoneScreen) || !canTest()) {
+         *///?} else {
          if (!mc.isWindowActive() || !(mc.screen instanceof PhoneScreen) || !canTest()) {
+         //?}
             this.stopTest();
             this.page = Page.VOICE;
          }
@@ -971,8 +986,34 @@ public final class SettingsApp extends BaseApp {
       dev.phonemod.phone.Phone.get().dirty();
    }
 
+   /** Developer Options: where the phone's backend (the relay) is chosen. */
+   private void drawDeveloper(G g) {
+      this.bar(g, "Developer Options", "Settings", null);
+      Settings s = Settings.get();
+      this.viewTop = 48;
+      this.viewBottom = G.H - 6;
+      this.contentHeight = 0;
+      this.y = 54;
+      g.text("BACKEND", 16.0F, this.y, Theme.sub(), 0.55F);
+      this.y += 10;
+      this.group(g, 1);
+      this.row(g, 0, 1, "wifi", -16087809, "Relay Address", Settings.relayName(s.relay), this::openRelay);
+      this.y += 30;
+      RelayClient rc = RelayClient.get();
+      g.text(g.ellipsize(rc.stateText(), G.W - 32, 0.55F), 16.0F, this.y, rc.connected() ? -13577896 : Theme.sub(), 0.55F);
+   }
+
+   /** Opens the relay address editor; with no relay chosen yet it starts from the default (NoxPhone+) relay. */
+   private void openRelay() {
+      String current = Settings.get().relay;
+      this.page = Page.RELAY;
+      this.relayField.text = current == null || current.isBlank() ? Settings.defaultRelay() : current;
+      this.relayField.focused = true;
+      this.relayError = null;
+   }
+
    private void drawRelay(G g) {
-      this.bar(g, "Relay Server", "Settings", null);
+      this.bar(g, "Relay Address", "Developer", null);
       int y = 52;
       g.text("ADDRESS", 16.0F, y, Theme.sub(), 0.55F);
       this.relayField.render(g, 10, y + 9, G.W - 20, 18, 0.75F);
@@ -997,8 +1038,8 @@ public final class SettingsApp extends BaseApp {
          relayError = null;
          this.relayField.focused = false;
       });
-      this.button(g, "Use community address", 10, y + 56, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
-         this.relayField.text = Settings.communityRelay();
+      this.button(g, "Use default", 10, y + 56, G.W - 20, 18, Theme.field(), Theme.text(), () -> {
+         this.relayField.text = Settings.defaultRelay();
          this.relayField.focused = true;
          relayError = null;
       });
@@ -1006,7 +1047,7 @@ public final class SettingsApp extends BaseApp {
       g.text(g.ellipsize(relayError == null ? rc.stateText() : relayError, G.W - 32, 0.6F), 16.0F, y + 81,
          relayError == null && rc.connected() ? -13577896 : Theme.sub(), 0.6F);
       int ty = y + 97;
-      for (String l : g.wrap("Local only disables phone network features. Use tls://host:port for a verified TLS relay. Legacy host:port is unencrypted. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
+      for (String l : g.wrap("The default is the NoxPhone+ relay, nox.ender.best. Enter another relay's address to use that one instead, for example relay.example.net. An address without tls:// tries a verified TLS connection first, and uses the unencrypted legacy connection only if that relay does not offer TLS. Local only disables phone network features. Address changes take effect after restarting Minecraft.", G.W - 32, 0.55F)) {
          g.text(l, 16.0F, ty, Theme.sub(), 0.55F);
          ty += 8;
       }
@@ -1417,6 +1458,7 @@ public final class SettingsApp extends BaseApp {
 
    private static enum Page {
       MAIN,
+      DEVELOPER,
       RELAY,
       VOICE,
       DEVICES,

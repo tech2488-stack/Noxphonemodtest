@@ -29,7 +29,11 @@ public final class Sounds {
    public static final SoundEvent TAP = of("tap");
    public static final SoundEvent TOGGLE = of("toggle");
    public static final SoundEvent UNLOCK = of("unlock");
+   //? if >=26.4 {
+   /*public static final SoundInstance CUSTOM = SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(RINGTONE), 1.0F, 1.0F);
+   *///?} else {
    public static final SoundInstance CUSTOM = SimpleSoundInstance.forUI(RINGTONE, 1.0F);
+   //?}
    public static final String[][] RINGTONES = new String[][]{
       {"default", "Marimba (Default)"},
       {"13", "13"},
@@ -80,7 +84,11 @@ public final class Sounds {
             return null;
          } else {
             try {
+               //? if >=26.4 {
+               /*SimpleSoundInstance inst = SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(s), pitch, volume);
+               *///?} else {
                SimpleSoundInstance inst = SimpleSoundInstance.forUI(s, pitch, volume);
+               //?}
                Minecraft.getInstance().getSoundManager().play(inst);
                if (s == NOTIFY || s == SEND || s == SHUTTER || s == LOCK || s == UNLOCK || s == BEEP || s == SPARKLE) {
                   Nearby.share(s, pitch, volume, null);

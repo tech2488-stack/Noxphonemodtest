@@ -3,7 +3,11 @@ package dev.phonemod.phone.net;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=26.3 {
+/*import com.mojang.renderpearl.api.textures.GpuTexture;
+*///?} else {
 import com.mojang.blaze3d.textures.GpuTexture;
+//?}
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.media.DynImage;
@@ -72,7 +76,13 @@ public final class Nearby {
                   readback.destroyBuffers();
                }
 
+               //? if >=26.3 {
+               /*readback = new TextureTarget("Phone screen share", w, h, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
+               *///?} else if >=26.2 {
+               /*readback = new TextureTarget("Phone screen share", w, h, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+               *///?} else {
                readback = new TextureTarget("Phone screen share", w, h, false);
+               //?}
             }
 
             RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(tex, readback.getColorTexture(), 0, 0, 0, 0, 0, w, h);

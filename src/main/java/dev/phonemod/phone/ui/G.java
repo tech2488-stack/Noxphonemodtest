@@ -8,8 +8,16 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+*///?} else if >=26.2 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.FontDescription.Resource;
@@ -29,7 +37,11 @@ public final class G {
    private int sharp = 3;
    private static final float EMOJI = 9.5F;
    private static final float EMOJI_ADV = 10.5F;
+   //? if >=26.2 {
+   /*public final GuiGraphicsExtractor g;
+   *///?} else {
    public final GuiGraphics g;
+   //?}
    public final Font font;
    public final float scale;
    public static final String[] CLOCK_FONTS;
@@ -49,7 +61,11 @@ public final class G {
       insetY = (screenH - H) / 2;
    }
 
+   //? if >=26.2 {
+   /*public G(GuiGraphicsExtractor g, float scale) {
+   *///?} else {
    public G(GuiGraphics g, float scale) {
+   //?}
       this.g = g;
       this.font = Minecraft.getInstance().font;
       this.scale = scale;
@@ -86,18 +102,30 @@ public final class G {
          pose.pushMatrix();
          pose.translate(c[0], c[1]);
          pose.scale(r / 128.0F, r / 128.0F);
+         //? if >=26.4 {
+         /*this.g.blit(GuiPipeline.TEXTURED, MASK, 0, 0, c[2], c[3], 128, 128, 128, 128, 256, 256, argb);
+         *///?} else {
          this.g.blit(RenderPipelines.GUI_TEXTURED, MASK, 0, 0, c[2], c[3], 128, 128, 128, 128, 256, 256, argb);
+         //?}
          pose.popMatrix();
       }
    }
 
    private void corner(int x, int y, int r, int u, int v, int argb) {
+      //? if >=26.4 {
+      /*this.g.blit(GuiPipeline.TEXTURED, CIRCLE, x, y, u, v, r, r, 128, 128, 256, 256, argb);
+      *///?} else {
       this.g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, x, y, u, v, r, r, 128, 128, 256, 256, argb);
+      //?}
    }
 
    public void circle(int cx, int cy, int r, int argb) {
       if (r > 0) {
+         //? if >=26.4 {
+         /*this.g.blit(GuiPipeline.TEXTURED, CIRCLE, cx - r, cy - r, 0.0F, 0.0F, r * 2, r * 2, 256, 256, 256, 256, argb);
+         *///?} else {
          this.g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, cx - r, cy - r, 0.0F, 0.0F, r * 2, r * 2, 256, 256, 256, 256, argb);
+         //?}
       }
    }
 
@@ -213,7 +241,11 @@ public final class G {
       Matrix3x2fStack pose = this.g.pose();
       pose.pushMatrix();
       pose.translate(cx, 0.0F);
+      //? if >=26.2 {
+      /*this.g.text(this.font, c, 0, 0, argb, false);
+      *///?} else {
       this.g.drawString(this.font, c, 0, 0, argb, false);
+      //?}
       pose.popMatrix();
       return this.font.width(c);
    }
@@ -237,7 +269,11 @@ public final class G {
       pose.pushMatrix();
       pose.translate(cx - w / 2.0F, y);
       pose.scale(size, size);
+      //? if >=26.2 {
+      /*this.g.text(this.font, c, 0, 0, argb, false);
+      *///?} else {
       this.g.drawString(this.font, c, 0, 0, argb, false);
+      //?}
       pose.popMatrix();
    }
 
@@ -317,7 +353,11 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / texW, h / texH);
+      //? if >=26.4 {
+      /*this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH);
+      *///?} else {
       this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH);
+      //?}
       pose.popMatrix();
    }
 
@@ -326,7 +366,11 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / texW, h / texH);
+      //? if >=26.4 {
+      /*this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH, texW, texH, argb);
+      *///?} else {
       this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0.0F, 0.0F, texW, texH, texW, texH, texW, texH, argb);
+      //?}
       pose.popMatrix();
    }
 
@@ -335,7 +379,11 @@ public final class G {
       pose.pushMatrix();
       pose.translate(x, y);
       pose.scale(w / rw, h / rh);
+      //? if >=26.4 {
+      /*this.g.blit(GuiPipeline.TEXTURED, tex, 0, 0, u, v, rw, rh, texW, texH);
+      *///?} else {
       this.g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, u, v, rw, rh, texW, texH);
+      //?}
       pose.popMatrix();
    }
 
@@ -376,7 +424,11 @@ public final class G {
          float u = (texW - rw) / 2.0F;
          float v = (texH - rh) / 2.0F;
          this.clip(x, y + r, w, h - 2 * r);
+         //? if >=26.4 {
+         /*this.g.blit(GuiPipeline.TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+         *///?} else {
          this.g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+         //?}
          this.unclip();
 
          for (int j = 0; j < r; j++) {
@@ -385,7 +437,11 @@ public final class G {
 
             for (int row : new int[]{y + j, y + h - 1 - j}) {
                this.clip(x + ix, row, w - 2 * ix, 1);
+               //? if >=26.4 {
+               /*this.g.blit(GuiPipeline.TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+               *///?} else {
                this.g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, u, v, w, h, rw, rh, texW, texH, argb);
+               //?}
                this.unclip();
             }
          }

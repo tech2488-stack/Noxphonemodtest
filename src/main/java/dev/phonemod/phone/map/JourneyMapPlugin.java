@@ -9,7 +9,11 @@ public final class JourneyMapPlugin implements IClientPlugin {
 
    public void initialize(IClientAPI api) {
       TerrainMap.tiles = (level, x, z, callback) -> api.requestMapTile(getModId(), level.dimension(),
+         //? if >=26.2 {
+         /*journeymap.api.v2.common.Context.MapType.Day,
+         *///?} else {
          journeymap.api.v2.client.display.Context.MapType.Day,
+         //?}
          new net.minecraft.world.level.ChunkPos(x, z), new net.minecraft.world.level.ChunkPos(x + 11, z + 11),
          null, 0, false, image -> {
             int[] pixels = null;

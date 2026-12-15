@@ -33,7 +33,11 @@ public final class Shaders {
    public static String backend() {
       try {
          if (deviceBackend == null) {
+            //? if >=26.2 {
+            /*String name = RenderSystem.getDevice().getDeviceInfo().backendName();
+            *///?} else {
             String name = RenderSystem.getDevice().getBackendName();
+            //?}
             if (name == null || name.isBlank()) return "Unknown";
             deviceBackend = name;
             vulkanBackend = name.toLowerCase(java.util.Locale.ROOT).contains("vulkan");

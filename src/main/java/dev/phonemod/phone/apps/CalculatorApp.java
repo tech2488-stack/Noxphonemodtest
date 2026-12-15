@@ -98,9 +98,15 @@ public final class CalculatorApp extends BaseApp {
 
    @Override
    public boolean keyPressed(int key, int mods) {
+      //? if >=26.2 {
+      /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) enter("=");
+      else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE) enter("AC");
+      else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE && !fresh) {
+      *///?} else {
       if (key == 257 || key == 335) enter("=");
       else if (key == 261) enter("AC");
       else if (key == 259 && !fresh) {
+      //?}
          display = display.length() <= 1 ? "0" : display.substring(0, display.length() - 1);
          if (display.equals("-")) display = "0";
          updateConversion();

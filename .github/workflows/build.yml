@@ -8,16 +8,42 @@ permissions:
   contents: read
 jobs:
   build:
+    # One job per Stonecutter node (versions/<minecraft>-fabric)
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['1.21.11', '26.2', '26.3', '26.4']
+    name: Fabric ${{ matrix.minecraft }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # Gradle and 26.x build on Java 25, 1.21.11 on Java 21
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            21
+            25
       - name: Compile and run regression checks
         shell: pwsh
-        run: .\gradlew.bat --no-daemon --console=plain check assemble
+        run: .\gradlew.bat --no-daemon --console=plain "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64" ":${{ matrix.minecraft }}-fabric:check" ":${{ matrix.minecraft }}-fabric:assemble"
       - name: Calculate build hashes
         shell: pwsh
-        run: Get-ChildItem build/libs/*.jar | Get-FileHash -Algorithm SHA256 | Format-List
+        run: Get-ChildItem "versions/${{ matrix.minecraft }}-fabric/build/libs/*.jar" | Get-FileHash -Algorithm SHA256 | Format-List
+  relay:
+    # The relay server (relay/), with its moderation and dashboard checks
+    name: Relay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Gradle runs on Java 25; the relay builds on Java 21
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - name: Compile and run relay checks
+        run: ./gradlew --no-daemon --console=plain "-Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64" :relay:check :relay:jar
+      - name: Calculate build hash
+        run: sha256sum relay/build/libs/phone-relay.jar

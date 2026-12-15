@@ -3,8 +3,13 @@ package dev.phonemod.phone.render;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.Sounds;
 import net.minecraft.client.Minecraft;
+//? if >=26.2 {
+/*import net.minecraft.client.renderer.extract.LevelExtractor;
+import net.minecraft.util.LightCoordsUtil;
+*///?} else {
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -65,9 +70,15 @@ public final class Flashlight {
    }
 
    public static int brighten(int packed, int extra) {
+      //? if >=26.2 {
+      /*int block = LightCoordsUtil.block(packed);
+      int sky = LightCoordsUtil.sky(packed);
+      return extra > block ? LightCoordsUtil.pack(extra, sky) : packed;
+      *///?} else {
       int block = LightTexture.block(packed);
       int sky = LightTexture.sky(packed);
       return extra > block ? LightTexture.pack(extra, sky) : packed;
+      //?}
    }
 
    public static void tick() {
@@ -118,7 +129,12 @@ public final class Flashlight {
    }
 
    private static void dirty(int[] area) {
+      //? if >=26.2 {
+      /*// 26.x: the world sections are marked for rebuilding on the level extractor
+      LevelExtractor lr = Minecraft.getInstance().levelExtractor;
+      *///?} else {
       LevelRenderer lr = Minecraft.getInstance().levelRenderer;
+      //?}
 
       try {
          if (lastArea != null) {

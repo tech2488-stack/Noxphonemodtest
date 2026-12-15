@@ -1,5 +1,6 @@
 package dev.phonemod.phone.apps;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.phonemod.phone.Ids;
 import dev.phonemod.phone.Phone;
 import dev.phonemod.phone.Sounds;
@@ -893,14 +894,59 @@ public final class CameraApp extends BaseApp {
    }
 
    @Override
+   public boolean wantsHeldKeys() {
+      return this.mode == SELFIE;
+   }
+
+   @Override
+   public void heldKey(int key) {
+      if (this.mode == SELFIE) {
+         this.frame(key);
+      }
+   }
+
+   /** Arrow keys move the head that way in the selfie preview. */
+   private boolean frame(int key) {
+      if (key == InputConstants.KEY_LEFT) {
+         SelfieCam.nudgeFrame(-1, 0);
+      } else if (key == InputConstants.KEY_RIGHT) {
+         SelfieCam.nudgeFrame(1, 0);
+      } else if (key == InputConstants.KEY_UP) {
+         SelfieCam.nudgeFrame(0, 1);
+      } else if (key == InputConstants.KEY_DOWN) {
+         SelfieCam.nudgeFrame(0, -1);
+      } else {
+         return false;
+      }
+
+      return true;
+   }
+
+   private static boolean shiftDown() {
+      //? if >=26.3 {
+      /*// 26.x: key state is read without a window handle
+      return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+      *///?} else {
+      var window = Minecraft.getInstance().getWindow();
+      return InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT);
+      //?}
+   }
+
+   @Override
    public boolean keyPressed(int key, int mods) {
+      //? if >=26.2 {
+      /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE || key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
+      *///?} else {
       if (key == 32 || key == 257) {
+      //?}
          this.shutter();
          return true;
-      } else if (key == 263) {
+      } else if (this.mode == SELFIE && !shiftDown() && this.frame(key)) {
+         return true;
+      } else if (key == InputConstants.KEY_LEFT) {
          this.setMode(this.mode - 1);
          return true;
-      } else if (key == 262) {
+      } else if (key == InputConstants.KEY_RIGHT) {
          this.setMode(this.mode + 1);
          return true;
       } else {

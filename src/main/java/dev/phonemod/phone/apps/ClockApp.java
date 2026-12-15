@@ -241,7 +241,11 @@ public final class ClockApp extends BaseApp {
       int cx = G.W / 2;
       int cy = 118;
       int r = 52;
+      //? if >=26.2 {
+      /*long dt = mc.level != null ? mc.level.getOverworldClockTime() : 6000L;
+      *///?} else {
       long dt = mc.level != null ? mc.level.getDayTime() : 6000L;
+      //?}
       double hours = (dt + 6000L) % 24000L / 1000.0;
       g.circle(cx, cy, r, -14935010);
 
@@ -267,7 +271,11 @@ public final class ClockApp extends BaseApp {
       g.center("Minecraft time", cx, cy + r + 6, -7434605, 0.55F);
       int y = cy + r + 22;
       row(g, y, "Today", "Your time", PhoneRenderer.time());
+      //? if >=26.2 {
+      /*long day = mc.level != null ? mc.level.getOverworldClockTime() / 24000L + 1L : 1L;
+      *///?} else {
       long day = mc.level != null ? mc.level.getDayTime() / 24000L + 1L : 1L;
+      //?}
       int h = (int)hours;
       int m = (int)((hours - h) * 60.0);
       row(g, y + 40, "Day " + day, mc.level != null && mc.level.isRaining() ? "In this world • Raining" : "In this world", fmtTime(h, m));

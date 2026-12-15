@@ -45,7 +45,11 @@ public final class PhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel
          float hh = 6.2F;
          float th = 0.75F;
          ps.translate(cx * p, 13.125F * p, -2.75F * p);
+         //? if >=26.3 {
+         /*ps.rotate(Axis.XP.rotationDegrees(UPRIGHT));
+         *///?} else {
          ps.mulPose(Axis.XP.rotationDegrees(UPRIGHT));
+         //?}
          float x0 = -hw * p;
          float x1 = hw * p;
          float y0 = -hh * p;

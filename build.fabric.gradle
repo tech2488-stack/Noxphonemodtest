@@ -1,12 +1,18 @@
 plugins {
-    id 'fabric-loom' version '1.14.10'
+    // fabric-loom on unobfuscated Minecraft (26.x), fabric-loom-remap on 1.21.11; the version is loomx.loom_version
+    id 'dev.kikugie.loom-back-compat'
 }
 
-group = 'dev.phonemod'
-version = project.mod_version
+// Shared build of the Fabric nodes (versions/<minecraft>-fabric). Each node's Minecraft-specific values live in its
+// versions/<node>/gradle.properties; the rest comes from the root gradle.properties.
+def javaVersion = (project.java_version as String) as int
+
+version = "${project.mod_version}+mc${project.minecraft_version}"
 base { archivesName = 'noxphone-fork' }
 
 repositories {
+    // Maven Central's mirror first: Central itself often answers CI with "429 Too Many Requests"
+    maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
     maven {
         url = 'https://maven.blamejared.com'
@@ -16,27 +22,28 @@ repositories {
 }
 
 configurations { decompiler }
-def originalJar = file('original/noxphone-1.18.2.jar')
+def originalJar = rootProject.file('original/noxphone-1.18.2.jar')
 def recovering = providers.gradleProperty('recover').isPresent()
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings loom.officialMojangMappings()
+    // Mojang mappings on obfuscated Minecraft only; on 26.x the mod* configurations alias the plain ones.
+    loomx.applyMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    def jm = file('tools-cache/jm-api.jar')
-    if (jm.isFile()) {
+    def jm = rootProject.file('tools-cache/jm-api.jar')
+    if (minecraft_version == '1.21.11' && jm.isFile()) {
         if (jm.bytes.digest('SHA-256') != 'd819709964e0843483f266efdd39a876ae00c65006d48e07e659afe0d9ef7e72') throw new GradleException('Invalid JourneyMap API')
         modCompileOnly files(jm)
     } else {
-        modCompileOnly('info.journeymap:journeymap-api-fabric:2.0.0-1.21.11') { transitive = false }
+        modCompileOnly("info.journeymap:journeymap-api-fabric:${journeymap_api_version}") { transitive = false }
     }
     compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
     if (providers.gradleProperty('sodiumCheck').isPresent()) {
-        modLocalRuntime files('tools-cache/sodium-0.8.4.jar')
+        modLocalRuntime files(rootProject.file("tools-cache/${sodium_jar}"))
     }
     // Keep the bundled audio libraries and original jar-in-jar metadata together.
-    implementation fileTree('src/main/resources/META-INF/jars') { include '*.jar' }
+    implementation fileTree(rootProject.file('src/main/resources/META-INF/jars')) { include '*.jar' }
     decompiler 'org.vineflower:vineflower:1.11.2'
     if (recovering) {
         if (!originalJar.isFile()) throw new GradleException('Place original/noxphone-1.18.2.jar first')
@@ -44,9 +51,20 @@ dependencies {
     }
 }
 
+loom {
+    runs {
+        configureEach {
+            // One game directory per Minecraft version: worlds and options do not move between versions.
+            runDir = "../../run/${minecraft_version}"
+            // The shared IntelliJ run configurations live in .run/ (Fabric folder).
+            ideConfigGenerated = false
+        }
+    }
+}
+
 sourceSets {
     checks {
-        java.srcDir 'relay-lab/src'
+        java.srcDir rootProject.file('relay-lab/src')
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
@@ -61,29 +79,32 @@ tasks.register('offlineChecks', JavaExec) {
     classpath = sourceSets.checks.runtimeClasspath
     mainClass = 'dev.phonemod.phone.voice.VoiceChecks'
     enableAssertions = true
+    // Optional fixtures are read from tools-cache/ in the repository
+    workingDir = rootProject.projectDir
 }
 tasks.register('loopbackTest', JavaExec) {
     dependsOn checksClasses
     classpath = sourceSets.checks.runtimeClasspath
     mainClass = 'dev.phonemod.lab.LoopbackChecks'
     enableAssertions = true
+    workingDir = rootProject.projectDir
 }
 check.dependsOn offlineChecks, loopbackTest
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
     withSourcesJar()
 }
-tasks.withType(JavaCompile).configureEach { options.release = 21 }
+tasks.withType(JavaCompile).configureEach { options.release = javaVersion; options.compilerArgs += ['-Xmaxerrs', '2000'] }
 
-// Recover into an empty directory only; never overwrite edited Java files.
-tasks.register('recoverSource', JavaExec) {
+// Recover into an empty directory only; never overwrite edited Java files. Recovery targets the original 1.21.11 jar.
+if (minecraft_version == '1.21.11') tasks.register('recoverSource', JavaExec) {
     classpath = configurations.decompiler
     mainClass = 'org.jetbrains.java.decompiler.main.decompiler.ConsoleDecompiler'
     doFirst {
         if (!recovering) throw new GradleException('Run with -Precover')
-        def sourceDir = file('src/main/java')
-        def resourceDir = file('src/main/resources')
+        def sourceDir = rootProject.file('src/main/java')
+        def resourceDir = rootProject.file('src/main/resources')
         if (!fileTree(sourceDir).isEmpty() || !fileTree(resourceDir).isEmpty()) {
             throw new GradleException('Recovery stopped: src/main already contains files. Back them up first.')
         }
@@ -99,8 +120,8 @@ tasks.register('recoverSource', JavaExec) {
         setArgs(['--folder'] + configurations.compileClasspath.files.findAll { it != namedJar && it.exists() }.collect { "-e=${it.absolutePath}" } + [namedJar.absolutePath, out.absolutePath])
     }
     doLast {
-        def sourceDir = file('src/main/java')
-        def resourceDir = file('src/main/resources')
+        def sourceDir = rootProject.file('src/main/java')
+        def resourceDir = rootProject.file('src/main/resources')
         def out = file('build/recovered')
         if (!new File(out, 'dev/phonemod/phone/PhoneMod.java').isFile()) {
             throw new GradleException('Decompiler output missing expected Java files. Inspect build/recovered.')
@@ -122,11 +143,19 @@ tasks.named('compileJava') {
 }
 
 tasks.named('processResources') {
-    inputs.property('mod_version', project.mod_version)
+    // fabric.mod.json placeholders, filled per Minecraft version
+    def tokens = [
+        'version'                 : project.mod_version,
+        'minecraft_version'       : project.minecraft_version,
+        'minecraft_dependency'    : project.minecraft_dependency,
+        'fabric_loader_dependency': project.fabric_loader_dependency,
+        'java_dependency'         : ">=${javaVersion}".toString(),
+    ]
+    inputs.properties(tokens)
     doFirst {
-        if (!file('src/main/resources/fabric.mod.json').isFile()) throw new GradleException('Recover the original source/resources before building.')
+        if (!rootProject.file('src/main/resources/fabric.mod.json').isFile()) throw new GradleException('Recover the original source/resources before building.')
     }
     filesMatching('fabric.mod.json') {
-        filter { line -> line.replace('"version": "1.18.2"', '"version": "' + project.mod_version + '"') }
+        filter { line -> tokens.inject(line) { l, k, v -> l.replace('${' + k + '}', v) } }
     }
 }

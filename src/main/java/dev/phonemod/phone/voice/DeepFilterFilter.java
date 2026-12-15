@@ -12,7 +12,8 @@ import java.util.HexFormat;
 
 final class DeepFilterFilter implements SuppressionEngine {
    private static final int BLOCK = 480;
-   private static final String DLL_HASH = "9830D138FD5D609965FC397B582F22142001831D53BB0C1BAD35226236AC8375";
+   // SHA-256 of the shipped, path-redacted DLL (see ARTIFACT-VERIFICATION.md), not the original build
+   private static final String DLL_HASH = "3388A41174E2AD6AE9AA609ED16DDA1F4969E04E76607DC48C8AD0475932579D";
    private static final String MODEL_HASH = "C94D91F70911001C946E0FABB4AA9ADC37045F45A03B56008CB0C8244CB63616";
    private static final long DLL_SIZE = 38004393L;
    private static final long MODEL_SIZE = 7983136L;

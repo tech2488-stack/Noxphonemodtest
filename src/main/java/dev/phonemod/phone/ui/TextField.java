@@ -59,16 +59,28 @@ public final class TextField {
       if (!this.focused) {
          return false;
       } else {
+         //? if >=26.2 {
+         /*boolean ctrl = (mods & com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL) != 0 || (mods & com.mojang.blaze3d.platform.InputConstants.MOD_SUPER) != 0;
+         *///?} else {
          boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+         //?}
          switch (key) {
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_A:
+            *///?} else {
             case 65:
+            //?}
                if (ctrl) {
                   this.text = "";
                   return true;
                }
 
                return true;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_V:
+            *///?} else {
             case 86:
+            //?}
                if (ctrl) {
                   String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                   if (clip != null) {
@@ -79,17 +91,30 @@ public final class TextField {
                }
 
                return true;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE:
+            *///?} else {
             case 256:
+            //?}
                this.focused = false;
                return true;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_RETURN:
+            case com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER:
+            *///?} else {
             case 257:
             case 335:
+            //?}
                if (!this.text.isBlank()) {
                   this.onSubmit.accept(this.text.trim());
                }
 
                return true;
+            //? if >=26.2 {
+            /*case com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE:
+            *///?} else {
             case 259:
+            //?}
                if (!this.text.isEmpty()) {
                   Sounds.key(true);
                }

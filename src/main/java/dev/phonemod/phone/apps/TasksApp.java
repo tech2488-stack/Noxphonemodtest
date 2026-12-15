@@ -66,7 +66,11 @@ public final class TasksApp extends BaseApp {
 
    @Override
    public boolean keyPressed(int key, int mods) {
+      //? if >=26.2 {
+      /*if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && this.entry.focused) return this.back();
+      *///?} else {
       if (key == 256 && this.entry.focused) return this.back();
+      //?}
       return this.entry.key(key, mods);
    }
 

@@ -8,12 +8,21 @@ import dev.phonemod.phone.apps.CallApp;
 import dev.phonemod.phone.call.CallManager;
 import dev.phonemod.phone.data.Settings;
 import dev.phonemod.phone.render.PhoneHand;
+//? if >=26.2 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//? if >=26.4 {
+/*import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.GuiPipeline;
+*///?} else {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
 
@@ -34,11 +43,29 @@ public final class PhoneScreen extends Screen {
    }
 
    @Override
+   //? if >=26.4 {
+   /*public void extractBackground(GuiGraphicsExtractor g) {
+   *///?} else if >=26.2 {
+   /*public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+   *///?} else {
    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+   //?}
    }
 
    @Override
+   //? if >=26.4 {
+   /*public void extractRenderState(GuiGraphicsExtractor g) {
+      // 26.4: the mouse and frame time aren't passed in any more
+      var win = this.minecraft.getWindow();
+      int mouseX = (int)this.minecraft.mouseHandler.getScaledXPos(win);
+      int mouseY = (int)this.minecraft.mouseHandler.getScaledYPos(win);
+      DeltaTracker dt = dev.phonemod.phone.render.PhoneScreenTexture.delta;
+      float partialTick = dt == null ? 1.0F : dt.getGameTimeDeltaPartialTick(false);
+   *///?} else if >=26.2 {
+   /*public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+   *///?} else {
    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+   //?}
       if (this.minecraft.level == null) {
          Settings s = Settings.get();
          float k = Math.min((this.width - 12F) / G.screenW, (this.height - 12F) / G.screenH) * s.focusSize / 100F;
@@ -62,7 +89,11 @@ public final class PhoneScreen extends Screen {
             double ms = this.minecraft.getWindow().getGuiScale();
             float size = (float)(22.0 / ms);
             g.blit(
+               //? if >=26.4 {
+               /*GuiPipeline.TEXTURED,
+               *///?} else {
                RenderPipelines.GUI_TEXTURED,
+               //?}
                Ids.of("textures/ui/cursor.png"),
                mouseX,
                mouseY,
@@ -107,6 +138,31 @@ public final class PhoneScreen extends Screen {
       super.onClose();
    }
 
+   //? if >=26.2 {
+   /*/^*
+    * The game's mouse buttons (SDL since 26.x: 1 left, 2 middle, 3 right, 4/5 side) as the phone's apps
+    * count them (0 left, 1 right, 2 middle, 3/4 side).
+    ^/
+   public static int appButton(int button) {
+      return switch (button) {
+         case 1 -> 0;
+         case 3 -> 1;
+         case 2 -> 2;
+         default -> button - 1;
+      };
+   }
+
+   /^* the reverse of {@link #appButton}: a phone app's button number as the game's own ^/
+   public static int gameButton(int button) {
+      return switch (button) {
+         case 0 -> 1;
+         case 1 -> 3;
+         case 2 -> 2;
+         default -> button + 1;
+      };
+   }
+
+   *///?}
    private App app() {
       return Phone.get().current();
    }
@@ -124,10 +180,18 @@ public final class PhoneScreen extends Screen {
       if (!PhoneHand.over(e.x(), e.y())) {
          this.onClose();
          return true;
+      //? if >=26.2 {
+      /*} else if (appButton(e.button()) == 1) {
+      *///?} else {
       } else if (e.button() == 1) {
+      //?}
          Phone.get().back();
          return true;
+      //? if >=26.2 {
+      /*} else if (appButton(e.button()) == 3) {
+      *///?} else {
       } else if (e.button() == 3) {
+      //?}
          Phone.get().back();
          return true;
       } else {
@@ -160,7 +224,11 @@ public final class PhoneScreen extends Screen {
                   Switcher.mouseClicked(px, py);
                   return true;
                } else {
+                  //? if >=26.2 {
+                  /*this.app().mouseClicked(px, py, appButton(e.button()));
+                  *///?} else {
                   this.app().mouseClicked(px, py, e.button());
+                  //?}
                   return true;
                }
             }
@@ -206,7 +274,11 @@ public final class PhoneScreen extends Screen {
             Switcher.mouseReleased(px, py);
             return true;
          } else {
+            //? if >=26.2 {
+            /*this.app().mouseReleased(px, py, appButton(e.button()));
+            *///?} else {
             this.app().mouseReleased(px, py, e.button());
+            //?}
             return true;
          }
       } else {
@@ -259,7 +331,11 @@ public final class PhoneScreen extends Screen {
          if (app.typing()) {
             if (app.keyPressed(key, e.modifiers())) {
                return true;
+            //? if >=26.2 {
+            /*} else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
+            *///?} else {
             } else if (key == 256) {
+            //?}
                this.onClose();
                return true;
             } else {
@@ -267,13 +343,25 @@ public final class PhoneScreen extends Screen {
             }
          } else if (app.keyPressed(key, e.modifiers())) {
             return true;
+         //? if >=26.2 {
+         /*} else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
+         *///?} else {
          } else if (key == 256) {
+         //?}
             this.onClose();
             return true;
+         //? if >=26.2 {
+         /*} else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+         *///?} else {
          } else if (key == 259) {
+         //?}
             Phone.get().back();
             return true;
+         //? if >=26.2 {
+         /*} else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_HOME || key == com.mojang.blaze3d.platform.InputConstants.KEY_H) {
+         *///?} else {
          } else if (key == 268 || key == 72) {
+         //?}
             this.homeGesture();
             return true;
          } else if (PhoneMod.PHONE_KEY.matches(e)) {

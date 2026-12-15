@@ -47,7 +47,11 @@ public final class DiscordApp extends BaseApp {
         g.center(g.ellipsize(link.substring(8), G.W - 20, 0.65F), cx, y + 68, -1, 0.65F);
         button(g, "Open invite", 24, y + 88, G.W - 48, 22, splashColor(), -1, () -> {
             if (dev.phonemod.phone.data.Settings.get().offlineMode || !link.equals(url(Roles.discord))) return;
+            //? if >=26.2 {
+            /*try { dev.phonemod.phone.OsOpen.uri(URI.create(link)); }
+            *///?} else {
             try { Util.getPlatform().openUri(URI.create(link)); }
+            //?}
             catch (RuntimeException e) { Phone.get().notify("Discord", "Could not open invite", null, "discord", null); }
         });
     }
